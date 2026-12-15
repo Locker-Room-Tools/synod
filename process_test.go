@@ -68,6 +68,17 @@ func TestSynodProcess(t *testing.T) {
 		}
 	}
 
+	t.Run("development version without configuration", func(t *testing.T) {
+		output, err := command(home, "version").CombinedOutput()
+		if err != nil || strings.TrimSpace(string(output)) != "dev" {
+			t.Fatalf("version exit = %v, output = %q", err, output)
+		}
+		output, err = command(home, "update").CombinedOutput()
+		if err == nil || !strings.Contains(string(output), "installed stable release") {
+			t.Fatalf("expected development update refusal, got %v and %q", err, output)
+		}
+	})
+
 	t.Run("missing default", func(t *testing.T) {
 		assertStartupFailure(t, command(home), defaultPath, "read configuration")
 	})

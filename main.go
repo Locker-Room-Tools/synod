@@ -11,16 +11,39 @@ import (
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 )
 
+// The release build sets version with -ldflags "-X main.version=<tag>".
+var version = "dev"
+
 func main() {
 	args := os.Args[1:]
 	action := serve
 	name := "synod"
-	if len(args) > 0 && args[0] == "reload" {
-		args = args[1:]
-		action = reload
-		name = "synod reload"
+	if len(args) > 0 {
+		switch args[0] {
+		case "reload":
+			args = args[1:]
+			action = reload
+			name = "synod reload"
+		case "version", "update", "cleanup":
+			if len(args) != 1 {
+				fmt.Fprintf(os.Stderr, "usage: synod %s\n", args[0])
+				os.Exit(2)
+			}
+			if err := maintain(args[0]); err != nil {
+				fmt.Fprintf(os.Stderr, "synod %s: %v\n", args[0], err)
+				os.Exit(1)
+			}
+			return
+		}
 	}
 	flags := flag.NewFlagSet(name, flag.ContinueOnError)
+	flags.Usage = func() {
+		fmt.Fprintf(os.Stderr, "Usage: %s [--config <path>]\n", name)
+		if name == "synod" {
+			fmt.Fprintln(os.Stderr, "Commands: reload [--config <path>], version, update, cleanup")
+		}
+		flags.PrintDefaults()
+	}
 	config := flags.String("config", "", "TOML configuration path (default ~/.config/synod/synod.toml)")
 	if err := flags.Parse(args); err != nil {
 		if errors.Is(err, flag.ErrHelp) {
@@ -57,7 +80,7 @@ func serve(path string) error {
 	cache := catalogCache{path: path, text: text, marker: marker}
 	openWorld := false
 
-	server := mcp.NewServer(&mcp.Implementation{Name: "synod", Version: "0.1.0"}, nil)
+	server := mcp.NewServer(&mcp.Implementation{Name: "synod", Version: version}, nil)
 	mcp.AddTool(server, &mcp.Tool{
 		Name:        "synod_roles",
 		Description: "Read the configured roles and their ordered model preferences.",

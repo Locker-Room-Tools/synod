@@ -4,7 +4,11 @@ Synod gives your coding agents a shared set of model preferences. Define which m
 
 [Roadmap](ROADMAP.md) · [Design decisions](#design-decisions)
 
-## Run from source
+## Installation
+
+Build from source until the first [GitHub release](https://github.com/Locker-Room-Tools/synod/releases) is published. The [release installation guide](docs/installation.md) covers the bootstrap scripts, self-update and cleanup.
+
+### Build from source
 
 Build with Go 1.25 or newer. From the repository root, run the following in a POSIX shell.
 
