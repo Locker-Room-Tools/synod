@@ -6,32 +6,34 @@ The goal for v1 is to let a lead agent read a user's role preferences in one loc
 
 The [role catalog proposal](openspec/changes/add-role-catalog/proposal.md) covers the four milestones below. See the [requirements and scenarios](openspec/changes/add-role-catalog/specs/role-catalog/spec.md) and [implementation tasks](openspec/changes/add-role-catalog/tasks.md).
 
-V1 will load `~/.config/synod/synod.toml` or the file selected by `--config` at startup. Edits take effect after a server restart. Invalid configurations stop startup with a diagnostic on stderr. A role with all candidates disabled keeps its name and an empty preference list.
+V1 loads `~/.config/synod/synod.toml` or the file selected by `--config` at startup. Edits take effect after a server restart. Invalid configurations stop startup with a diagnostic on stderr. A role with all candidates disabled keeps its name and an empty preference list.
 
 ## 1. Load and validate preferences
 
-- [ ] Create the Go module and a `synod.example.toml` with editable examples for research, analysis, architecture, implementation, review and testing. Every example role can be renamed or removed.
-- [ ] Load a local TOML file and validate its structure. Report the affected role and entry for malformed candidates. Reject malformed input before serving a partial catalog.
-- [ ] Cover custom roles, omitted descriptions and efforts, unfamiliar identifiers and the same model with different efforts in offline tests.
+- [x] Create the Go module and a `synod.example.toml` with editable examples for research, analysis, architecture, implementation, review and testing. Every example role can be renamed or removed.
+- [x] Load a local TOML file and validate its structure. Report the affected role and entry for malformed candidates. Reject malformed input before serving a partial catalog.
+- [x] Cover custom roles, omitted descriptions and efforts, unfamiliar identifiers and the same model with different efforts in offline tests.
 
 ## 2. Build the role catalog
 
-- [ ] Remove explicitly disabled providers from every role while preserving the order of the remaining candidates.
-- [ ] Test a disabled first choice, the same model through two providers and a role with no eligible candidates. Never invent a fallback.
-- [ ] Load the [example configuration](README.md#example) as a test fixture and verify that it produces the [expected catalog](#example-catalog).
+- [x] Remove explicitly disabled providers from every role while preserving the order of the remaining candidates.
+- [x] Test a disabled first choice, the same model through two providers and a role with no eligible candidates. Never invent a fallback.
+- [x] Load the [example configuration](README.md#example) as a test fixture and verify that it produces the [expected catalog](#example-catalog).
 
 ## 3. Expose one read-only MCP tool
 
-- [ ] Expose `synod_roles` through the Go MCP SDK over standard input and output (stdio).
-- [ ] Run an offline smoke test that starts the server, discovers the tool and calls it with `{}`. Verify that the result matches the fixture and diagnostics stay off protocol output.
-- [ ] Document verified build steps, configuration path selection and client setup for Codex Desktop.
+- [x] Expose `synod_roles` through the Go MCP SDK over standard input and output (stdio).
+- [x] Run an offline smoke test that starts the server, discovers the tool and calls it with `{}`. Verify that the result matches the fixture and diagnostics stay off protocol output.
+- [x] Document verified build steps, configuration path selection and client setup for Codex Desktop.
 
 ## 4. Verify the lead workflow
 
-- [ ] Try the [standing instruction](#suggested-standing-instruction) with both a conversational request and an OpenSpec task using synthetic examples and simulated provider availability.
-- [ ] Check that the lead can keep a small mapping change inside a feature, retain a high-risk design decision and select a separate reviewer in preference order.
-- [ ] Check that the lead reports an unavailable required model and handles an empty candidate list without bypassing restrictions.
-- [ ] Record when the lead consults or ignores the catalog. Run these checks without launching paid workers or sending project files to providers.
+- [x] Try the [standing instruction](#suggested-standing-instruction) with both a conversational request and an OpenSpec task using synthetic examples and simulated provider availability.
+- [x] Check that the lead can keep a small mapping change inside a feature, retain a high-risk design decision and select a separate reviewer in preference order.
+- [x] Check that the lead reports an unavailable required model and handles an empty candidate list without bypassing restrictions.
+- [x] Record when the lead consults or ignores the catalog. Run these checks without launching paid workers or sending project files to providers.
+
+See the [manual workflow trial](openspec/changes/add-role-catalog/workflow-trial.md) for what we checked and the limits of the simulation.
 
 ## Beyond v1
 

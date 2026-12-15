@@ -2,7 +2,31 @@
 
 Synod gives your coding agents a shared set of model preferences. Define which models you trust for implementation, review or any other role in one portable TOML file.
 
-**Design stage** · [Roadmap](ROADMAP.md) · No runnable server yet.
+[Roadmap](ROADMAP.md) · [Design decisions](#design-decisions)
+
+## Run from source
+
+Build with Go 1.25 or newer. From the repository root, run the following in a POSIX shell.
+
+```sh
+go build -o synod .
+mkdir -p "$HOME/.config/synod"
+cp -n synod.example.toml "$HOME/.config/synod/synod.toml"
+```
+
+Edit `~/.config/synod/synod.toml` to match your subscriptions. The example uses placeholder model names. The copy command preserves an existing file.
+
+### Connect Codex
+
+Register the executable with the Codex CLI, then start a new session in Codex Desktop.
+
+```sh
+codex mcp add synod -- "$PWD/synod"
+```
+
+For a separate configuration, use `codex mcp add synod -- "$PWD/synod" --config /absolute/path/to/synod.toml` instead. Synod reads only the selected file. Restart the server to pick up edits and ask the lead to read the catalog again.
+
+Ask the lead to call `synod_roles` with `{}` and check the returned roles. If startup fails, run the configured command directly. A valid server waits for MCP input. A configuration error goes to stderr and stops startup. See the [suggested standing instruction](ROADMAP.md#suggested-standing-instruction) for regular use.
 
 ## Example
 
@@ -32,7 +56,7 @@ Disabling a provider removes it from every role without editing the lists. In th
 
 ## How the lead uses Synod
 
-The planned server exposes a single read-only tool, `synod_roles`, through the Model Context Protocol (MCP). The lead agent reads the catalog once and uses it for both conversational requests and OpenSpec tasks.
+The server exposes a single read-only tool, `synod_roles`, through the Model Context Protocol (MCP). The lead agent reads the catalog once and uses it for both conversational requests and OpenSpec tasks.
 
 The lead decides what to delegate, checks availability and runs agents with its own tools. It might keep a feature and its DTOs together, then ask a separate agent to review the change. Synod needs only the configuration file. The lead can consult it without sending Synod any source code, task prompts or provider credentials.
 
