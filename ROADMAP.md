@@ -35,6 +35,12 @@ V1 loads `~/.config/synod/synod.toml` or the file selected by `--config` at star
 
 See the [manual workflow trial](openspec/changes/archive/2026-12-16-add-role-catalog/workflow-trial.md) for what we checked and the limits of the simulation.
 
+## Distribution
+
+- [x] Add [per-user installers](docs/installation.md), explicit self-update and cleanup of verified backups.
+- [ ] Verify the complete install and update cycle on macOS, Linux and Windows with staged release binaries.
+- [ ] Implement the deferred `publish-github-releases` OpenSpec change for PR checks, tagged builds, checksums and publication.
+
 ## Beyond v1
 
 Local SQLite history could later help a user compare outcomes by project, role, actual provider, model and effort. Useful signals include elapsed time, retries, usage, rework, automated checks and the lead's verdict. Keep prompts, source code and secrets out of that history. Any adaptive ranking would need enough comparable observations to justify changing the user's order.
