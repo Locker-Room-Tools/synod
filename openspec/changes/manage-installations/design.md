@@ -12,7 +12,7 @@ Provide a stable executable path across updates and preserve the user's configur
 
 - Target darwin, linux and windows on amd64 and arm64. Use a POSIX shell script and a PowerShell script for bootstrap. Use the same release names for updates.
 - Download from the public GitHub Releases endpoint for `Locker-Room-Tools/synod`. The asset name is `synod-<os>-<arch>` with `.exe` on Windows. Verify an exact filename match against `checksums.txt`. Do not run downloaded scripts as part of the update.
-- Use explicit `synod update` and `synod cleanup` commands. Stage the new binary on the same filesystem and preserve the current version until successful activation. Limit cleanup to managed inactive binaries. Keep the executable path used by MCP clients stable.
+- Use explicit `synod update` and `synod cleanup` commands. Stage the new binary on the same filesystem and preserve the current version until successful activation. Limit cleanup to managed inactive binaries. Install at `~/.local/bin/synod` (`synod.exe` on Windows). Cleanup checks a separate ownership marker and a matching digest for each inactive file under `.synod-backups/`.
 - Validate the flow against synthetic releases, including unavailable assets, before enabling publication.
 
 ## Risks / Trade-offs
