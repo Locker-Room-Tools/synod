@@ -6,7 +6,7 @@ The goal for v1 is to let a lead agent read a user's role preferences in one loc
 
 The [role catalog proposal](openspec/changes/archive/2026-12-16-add-role-catalog/proposal.md) covers the four milestones below. See the [requirements and scenarios](openspec/specs/role-catalog/spec.md) and [implementation tasks](openspec/changes/archive/2026-12-16-add-role-catalog/tasks.md).
 
-V1 loads `~/.config/synod/synod.toml` or the file selected by `--config` at startup. Edits take effect after a server restart. Invalid configurations stop startup with a diagnostic on stderr. A role with all candidates disabled keeps its name and an empty preference list.
+V1 loads `~/.config/synod/synod.toml` or the file selected by `--config` at startup. Edits take effect after a server restart or an [explicit reload](README.md#refresh-running-servers). Invalid configurations stop startup with a diagnostic on stderr. A role with all candidates disabled keeps its name and an empty preference list.
 
 ## 1. Load and validate preferences
 

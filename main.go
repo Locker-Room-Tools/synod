@@ -2,7 +2,6 @@ package main
 
 import (
 	"context"
-	"encoding/json"
 	"errors"
 	"flag"
 	"fmt"
@@ -13,9 +12,17 @@ import (
 )
 
 func main() {
-	flags := flag.NewFlagSet("synod", flag.ContinueOnError)
+	args := os.Args[1:]
+	action := serve
+	name := "synod"
+	if len(args) > 0 && args[0] == "reload" {
+		args = args[1:]
+		action = reload
+		name = "synod reload"
+	}
+	flags := flag.NewFlagSet(name, flag.ContinueOnError)
 	config := flags.String("config", "", "TOML configuration path (default ~/.config/synod/synod.toml)")
-	if err := flags.Parse(os.Args[1:]); err != nil {
+	if err := flags.Parse(args); err != nil {
 		if errors.Is(err, flag.ErrHelp) {
 			return
 		}
@@ -34,22 +41,20 @@ func main() {
 		*config = filepath.Join(home, ".config", "synod", "synod.toml")
 	}
 
-	if err := serve(*config); err != nil {
+	if err := action(*config); err != nil {
 		fmt.Fprintf(os.Stderr, "synod: %v\n", err)
 		os.Exit(1)
 	}
 }
 
 func serve(path string) error {
-	catalog, err := loadCatalog(path)
+	// An existing marker predates this process; startup always reads the selected file.
+	marker, _ := readReloadMarker(path + reloadSuffix)
+	text, err := loadSnapshot(path, nil)
 	if err != nil {
 		return err
 	}
-	payload, err := json.Marshal(catalog)
-	if err != nil {
-		return fmt.Errorf("encode catalog: %w", err)
-	}
-	text := string(payload)
+	cache := catalogCache{path: path, text: text, marker: marker}
 	openWorld := false
 
 	server := mcp.NewServer(&mcp.Implementation{Name: "synod", Version: "0.1.0"}, nil)
@@ -65,6 +70,10 @@ func serve(path string) error {
 			OpenWorldHint: &openWorld,
 		},
 	}, func(context.Context, *mcp.CallToolRequest, struct{}) (*mcp.CallToolResult, any, error) {
+		text, err := cache.snapshot()
+		if err != nil {
+			return nil, nil, err
+		}
 		return &mcp.CallToolResult{
 			Content: []mcp.Content{&mcp.TextContent{Text: text}},
 		}, nil, nil

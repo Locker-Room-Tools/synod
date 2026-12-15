@@ -24,9 +24,15 @@ Register the executable with the Codex CLI, then start a new session in Codex De
 codex mcp add synod -- "$PWD/synod"
 ```
 
-For a separate configuration, use `codex mcp add synod -- "$PWD/synod" --config /absolute/path/to/synod.toml` instead. Synod reads only the selected file. Restart the server to pick up edits and ask the lead to read the catalog again.
+For a separate configuration, use `codex mcp add synod -- "$PWD/synod" --config /absolute/path/to/synod.toml` instead. Synod reads only the selected file.
 
 Ask the lead to call `synod_roles` with `{}` and check the returned roles. If startup fails, run the configured command directly. A valid server waits for MCP input. A configuration error goes to stderr and stops startup. See the [suggested standing instruction](ROADMAP.md#suggested-standing-instruction) for regular use.
+
+## Refresh running servers
+
+Synod caches the catalog in memory. After editing the default file, run `./synod reload`. For another file, use `./synod reload --config /absolute/path/to/synod.toml`. Ask the lead to call `synod_roles` again. Each connected server using that path refreshes on its next call without losing the connection.
+
+The command validates the file before replacing a small `.synod-reload` marker beside it. Invalid edits leave the current catalog in place. If you edit the file again before the next call, repeat the reload. For a read-only directory, restart the MCP server through the client instead.
 
 ## Example
 

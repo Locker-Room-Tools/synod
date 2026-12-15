@@ -26,12 +26,15 @@ type preference struct {
 	Effort string `json:"effort,omitempty"`
 }
 
-func loadCatalog(path string) (catalog, error) {
+func readConfig(path string) ([]byte, error) {
 	data, err := os.ReadFile(path)
 	if err != nil {
-		return catalog{}, fmt.Errorf("read configuration %q: %w", path, err)
+		return nil, fmt.Errorf("read configuration %q: %w", path, err)
 	}
+	return data, nil
+}
 
+func decodeConfig(path string, data []byte) (catalog, error) {
 	result, err := parseCatalog(data)
 	if err != nil {
 		return catalog{}, fmt.Errorf("configuration %q: %w", path, err)

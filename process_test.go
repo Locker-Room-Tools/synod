@@ -182,6 +182,106 @@ func TestSynodProcess(t *testing.T) {
 	if !reflect.DeepEqual(afterEdit, snapshotTree(t, root)) {
 		t.Error("restart created or modified files")
 	}
+
+	t.Run("explicit reload", func(t *testing.T) {
+		shared := filepath.Join(project, "shared.toml")
+		writeConfig(t, shared, projectConfig, 0o600)
+		firstCtx, first := startClient(t, command(home, "--config", "./shared.toml"))
+		secondCtx, second := startClient(t, command("", "--config", shared))
+		independentCtx, independent := startClient(t, command(home))
+
+		assertCatalogJSON(t, callCatalog(t, firstCtx, first), projectCatalog)
+		assertCatalogJSON(t, callCatalog(t, secondCtx, second), projectCatalog)
+		assertCatalogJSON(t, callCatalog(t, independentCtx, independent), roadmapCatalog)
+
+		writeConfig(t, shared, editedConfig, 0o600)
+		assertCatalogJSON(t, callCatalog(t, firstCtx, first), projectCatalog)
+		assertCatalogJSON(t, callCatalog(t, secondCtx, second), projectCatalog)
+		before := snapshotTree(t, root)
+		runReload(t, command(home, "reload", "--config", "shared.toml"))
+		after := snapshotTree(t, root)
+		const sharedMarker = "project/shared.toml" + reloadSuffix
+		if _, ok := after[sharedMarker]; !ok {
+			t.Fatal("reload did not write the marker")
+		}
+		delete(after, sharedMarker)
+		if !reflect.DeepEqual(before, after) {
+			t.Fatal("reload changed files besides the marker")
+		}
+		info, err := os.Stat(shared + reloadSuffix)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if runtime.GOOS != "windows" && info.Mode().Perm()&0o077 != 0 {
+			t.Errorf("reload marker permissions = %o, want a private file", info.Mode().Perm())
+		}
+
+		t.Run("concurrent calls see the refreshed catalog", func(t *testing.T) {
+			t.Run("first", func(t *testing.T) {
+				t.Parallel()
+				assertCatalogJSON(t, callCatalog(t, firstCtx, first), editedCatalog)
+			})
+			t.Run("second", func(t *testing.T) {
+				t.Parallel()
+				assertCatalogJSON(t, callCatalog(t, firstCtx, first), editedCatalog)
+			})
+			t.Run("other process", func(t *testing.T) {
+				t.Parallel()
+				assertCatalogJSON(t, callCatalog(t, secondCtx, second), editedCatalog)
+			})
+		})
+		assertCatalogJSON(t, callCatalog(t, independentCtx, independent), roadmapCatalog)
+
+		writeConfig(t, shared, "[roles.invalid]\npreferences = [{model=42}]", 0o600)
+		assertStartupFailure(t, command(home, "reload", "--config", "shared.toml"), "shared.toml", "model")
+		assertCatalogJSON(t, callCatalog(t, firstCtx, first), editedCatalog)
+		assertCatalogJSON(t, callCatalog(t, secondCtx, second), editedCatalog)
+
+		writeConfig(t, shared, projectConfig, 0o600)
+		runReload(t, command("", "reload", "--config", shared))
+		writeConfig(t, shared, editedConfig, 0o600)
+		assertReloadError(t, firstCtx, first)
+		assertReloadError(t, secondCtx, second)
+		runReload(t, command(home, "reload", "--config", "shared.toml"))
+		assertCatalogJSON(t, callCatalog(t, firstCtx, first), editedCatalog)
+		assertCatalogJSON(t, callCatalog(t, secondCtx, second), editedCatalog)
+
+		writeConfig(t, shared, projectConfig, 0o600)
+		laterCtx, later := startClient(t, command(home, "--config", "shared.toml"))
+		assertCatalogJSON(t, callCatalog(t, laterCtx, later), projectCatalog)
+		writeConfig(t, shared, editedConfig, 0o600)
+		assertCatalogJSON(t, callCatalog(t, laterCtx, later), projectCatalog)
+		runReload(t, command(home, "reload", "--config", "shared.toml"))
+		assertCatalogJSON(t, callCatalog(t, laterCtx, later), editedCatalog)
+
+		if err := os.Chmod(defaultPath, 0o600); err != nil {
+			t.Fatal(err)
+		}
+		writeConfig(t, defaultPath, projectConfig, 0o600)
+		assertCatalogJSON(t, callCatalog(t, independentCtx, independent), roadmapCatalog)
+		runReload(t, command(home, "reload"))
+		assertCatalogJSON(t, callCatalog(t, independentCtx, independent), projectCatalog)
+		assertCatalogJSON(t, callCatalog(t, firstCtx, first), editedCatalog)
+	})
+
+	t.Run("unrelated file at marker path", func(t *testing.T) {
+		path := overridePath + reloadSuffix
+		writeConfig(t, path, strings.Repeat("x", len(reloadMarker{})), 0o600)
+		ctx, session := startClient(t, command(home, "--config", "./prefs.toml"))
+		assertCatalogJSON(t, callCatalog(t, ctx, session), editedCatalog)
+		assertStartupFailure(t, command(home, "reload", "--config", "./prefs.toml"), "prefs.toml"+reloadSuffix, "is not a Synod reload marker")
+		if err := os.Remove(path); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.Symlink(overridePath, path); err != nil {
+			t.Skipf("cannot create symlink: %v", err)
+		}
+		assertStartupFailure(t, command(home, "reload", "--config", "./prefs.toml"), "prefs.toml"+reloadSuffix, "is not a Synod reload marker")
+		assertCatalogJSON(t, callCatalog(t, ctx, session), editedCatalog)
+		if link, err := os.Readlink(path); err != nil || link != overridePath {
+			t.Errorf("existing symlink changed: %q, %v", link, err)
+		}
+	})
 }
 
 func startClient(t *testing.T, cmd *exec.Cmd) (context.Context, *mcp.ClientSession) {
@@ -262,4 +362,30 @@ func snapshotTree(t *testing.T, root string) map[string]string {
 		t.Fatal(err)
 	}
 	return entries
+}
+
+func runReload(t *testing.T, command *exec.Cmd) {
+	t.Helper()
+	output, err := command.CombinedOutput()
+	if err != nil || len(output) != 0 {
+		t.Fatalf("reload exit = %v, output = %q", err, output)
+	}
+}
+
+func assertReloadError(t *testing.T, ctx context.Context, session *mcp.ClientSession) {
+	t.Helper()
+	result, err := session.CallTool(ctx, &mcp.CallToolParams{
+		Name:      "synod_roles",
+		Arguments: map[string]any{},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !result.IsError || len(result.Content) != 1 || result.StructuredContent != nil {
+		t.Fatalf("want a single error text item, got %+v", result)
+	}
+	item, ok := result.Content[0].(*mcp.TextContent)
+	if !ok || !strings.Contains(item.Text, "changed since reload") {
+		t.Errorf("want a refresh error diagnostic, got %+v", result.Content[0])
+	}
 }
