@@ -1,0 +1,45 @@
+# Copy this file to ~/.config/synod/synod.toml and edit it to match your setup.
+# Role names, descriptions, providers, models, and efforts are examples.
+# Candidates are listed from most to least preferred.
+
+[providers.secondary]
+enabled = false
+
+[roles.research]
+description = "Find relevant references and check assumptions."
+preferences = [
+    { model = "primary/researcher", effort = "high" },
+    { model = "local/researcher" },
+]
+
+[roles.analysis]
+description = "Analyze requirements and trade-offs."
+preferences = [
+    { model = "primary/reasoner", effort = "high" },
+]
+
+[roles.architecture]
+description = "Evaluate component boundaries and design options."
+preferences = [
+    { model = "primary/reasoner", effort = "xhigh" },
+]
+
+[roles.implementation]
+description = "Implement a scoped change."
+preferences = [
+    { model = "primary/reasoner", effort = "medium" },
+]
+
+[roles.review]
+description = "Independently review changes for regressions."
+preferences = [
+    { model = "secondary/reviewer", effort = "high" },
+    { model = "primary/reasoner", effort = "xhigh" },
+    { model = "local/reviewer" },
+]
+
+[roles.testing]
+description = "Verify behavior and exercise edge cases."
+preferences = [
+    { model = "local/tester" },
+]
