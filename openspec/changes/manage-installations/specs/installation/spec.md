@@ -7,11 +7,15 @@ Install, update and remove obsolete Synod binaries without disturbing the user's
 ## ADDED Requirements
 
 ### Requirement: Verified user installation
-Installation scripts SHALL select the native release asset for supported macOS, Linux and Windows hosts, verify its SHA-256 digest and install it without administrator privileges. They SHALL preserve existing TOML files and refuse unsupported targets.
+Installation scripts SHALL select the native release asset for supported macOS, Linux and Windows hosts, verify its SHA-256 digest and install it without administrator privileges. They SHALL preserve existing TOML files and refuse unsupported targets. Bootstrap SHALL refuse existing unmanaged destinations, including symbolic links, without replacing them.
 
 #### Scenario: First installation
 - **WHEN** a supported user runs the installer with a valid release
 - **THEN** the installed command reports the release version without needing a configuration file
+
+#### Scenario: Existing unrelated executable or link
+- **WHEN** a file or symbolic link already occupies the destination before a fresh installation
+- **THEN** the installer fails without changing the existing entry or its target
 
 #### Scenario: Corrupt or missing asset
 - **WHEN** the binary is missing or has no unique matching checksum or its digest is incorrect

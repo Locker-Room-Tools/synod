@@ -3,7 +3,7 @@
 ## 1. Bootstrap
 
 - [ ] 1.1 Define the stable executable path and implement version output independent of configuration. Verify a tagged build and a development build.
-- [ ] 1.2 Implement shell and PowerShell installers. Exercise platform detection, checksum failure, config preservation and repeat invocation with local fixtures.
+- [ ] 1.2 Implement shell and PowerShell installers. Exercise platform detection, checksum failure, config preservation, existing file and symlink collisions, and repeat invocation with local fixtures.
 - [ ] 1.3 Document supported targets and installation paths. Test the documented steps with a staged release before announcing availability.
 
 ## 2. Maintain installed versions
