@@ -4,7 +4,7 @@ The goal for v1 is to let a lead agent read a user's role preferences in one loc
 
 ## First OpenSpec change
 
-The [role catalog proposal](openspec/changes/add-role-catalog/proposal.md) covers the four milestones below. See the [requirements and scenarios](openspec/changes/add-role-catalog/specs/role-catalog/spec.md) and [implementation tasks](openspec/changes/add-role-catalog/tasks.md).
+The [role catalog proposal](openspec/changes/archive/2026-12-16-add-role-catalog/proposal.md) covers the four milestones below. See the [requirements and scenarios](openspec/specs/role-catalog/spec.md) and [implementation tasks](openspec/changes/archive/2026-12-16-add-role-catalog/tasks.md).
 
 V1 loads `~/.config/synod/synod.toml` or the file selected by `--config` at startup. Edits take effect after a server restart. Invalid configurations stop startup with a diagnostic on stderr. A role with all candidates disabled keeps its name and an empty preference list.
 
@@ -33,7 +33,7 @@ V1 loads `~/.config/synod/synod.toml` or the file selected by `--config` at star
 - [x] Check that the lead reports an unavailable required model and handles an empty candidate list without bypassing restrictions.
 - [x] Record when the lead consults or ignores the catalog. Run these checks without launching paid workers or sending project files to providers.
 
-See the [manual workflow trial](openspec/changes/add-role-catalog/workflow-trial.md) for what we checked and the limits of the simulation.
+See the [manual workflow trial](openspec/changes/archive/2026-12-16-add-role-catalog/workflow-trial.md) for what we checked and the limits of the simulation.
 
 ## Beyond v1
 

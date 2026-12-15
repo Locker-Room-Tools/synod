@@ -2,9 +2,9 @@
 
 ## Scope
 
-The Codex app server discovered the read-only `synod_roles` tool and retrieved the [example catalog](../../../ROADMAP.md#example-catalog) in an isolated Codex home. The payload matched the expected JSON. The client test used an ephemeral thread without a model turn.
+The Codex app server discovered the read-only `synod_roles` tool and retrieved the [example catalog](../../../../ROADMAP.md#example-catalog) in an isolated Codex home. The payload matched the expected JSON. The client test used an ephemeral thread without a model turn.
 
-The following is a manual lead exercise using the [standing instruction](../../../ROADMAP.md#suggested-standing-instruction), that catalog and simulated availability. No workers ran. The exercise tests what decisions the instruction supports. It cannot establish how often a fresh agent will remember to call the tool unprompted.
+The following is a manual lead exercise using the [standing instruction](../../../../ROADMAP.md#suggested-standing-instruction), that catalog and simulated availability. No workers ran. The exercise tests what decisions the instruction supports. It cannot establish how often a fresh agent will remember to call the tool unprompted.
 
 | Source | Synthetic request or constraint | Lead decision |
 | --- | --- | --- |

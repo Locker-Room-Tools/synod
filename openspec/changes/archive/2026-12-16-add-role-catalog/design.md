@@ -2,7 +2,7 @@
 
 ## Context
 
-Synod has no existing executable or configuration to migrate. [ADR 0001](../../../docs/adr/0001-lead-controls-execution.md) assigns execution to the lead. [ADR 0002](../../../docs/adr/0002-user-defined-roles.md) lets users choose role names and rank candidates. This change specifies the [observable contract](specs/role-catalog/spec.md) for the first local client.
+Synod has no existing executable or configuration to migrate. [ADR 0001](../../../../docs/adr/0001-lead-controls-execution.md) assigns execution to the lead. [ADR 0002](../../../../docs/adr/0002-user-defined-roles.md) lets users choose role names and rank candidates. This change specifies the [observable contract](specs/role-catalog/spec.md) for the first local client.
 
 ## Goals / Non-Goals
 
@@ -28,7 +28,7 @@ Write startup diagnostics to stderr. For candidate errors, include the path, rol
 
 Keep parsing and filtering in ordinary Go code that can run in offline tests. Split `model` at the first slash for provider lookup and preserve the original string in the result. Walk each array in input order. Keep empty arrays as `[]` so clients can distinguish an exhausted role from an unknown one. Omit absent optional fields.
 
-Role names carry no priority. Compare fixture roles by name and candidates by position. The [README input](../../../README.md#example) and [roadmap output](../../../ROADMAP.md#example-catalog) form the first acceptance case.
+Role names carry no priority. Compare fixture roles by name and candidates by position. The [README input](../../../../README.md#example) and [roadmap output](../../../../ROADMAP.md#example-catalog) form the first acceptance case.
 
 ### Return one plain JSON payload
 
@@ -37,5 +37,5 @@ Use the Go MCP SDK over stdio with a single read-only tool. Its input schema des
 ## Risks / Trade-offs
 
 - A client may hide startup diagnostics. Verify that running the same command directly explains a bad path or malformed file. Include this troubleshooting step in setup instructions.
-- A listed model may be unavailable to the lead. Test the [standing instruction](../../../ROADMAP.md#suggested-standing-instruction) with simulated outages and an explicit model requirement. The lead must respect project restrictions and report conflicts.
+- A listed model may be unavailable to the lead. Test the [standing instruction](../../../../ROADMAP.md#suggested-standing-instruction) with simulated outages and an explicit model requirement. The lead must respect project restrictions and report conflicts.
 - An agent may ignore the catalog or delegate too much. Record its choices for a conversational task and an OpenSpec task separately from the server tests. Use synthetic inputs and no paid workers.

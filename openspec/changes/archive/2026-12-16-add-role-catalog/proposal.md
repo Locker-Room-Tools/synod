@@ -23,6 +23,6 @@ None.
 
 ## Impact
 
-This is Synod's first executable. The implementation will introduce a Go module, a TOML parser, the Go MCP SDK, example configuration and offline tests. Codex Desktop is the first client for the [workflow trial](../../../ROADMAP.md#4-verify-the-lead-workflow).
+This is Synod's first executable. The implementation will introduce a Go module, a TOML parser, the Go MCP SDK, example configuration and offline tests. Codex Desktop is the first client for the [workflow trial](../../../../ROADMAP.md#4-verify-the-lead-workflow).
 
-The [lead controls execution](../../../docs/adr/0001-lead-controls-execution.md). Synod needs no provider integration or credentials. Usage tracking, adaptive ranking and response compression are outside v1.
+The [lead controls execution](../../../../docs/adr/0001-lead-controls-execution.md). Synod needs no provider integration or credentials. Usage tracking, adaptive ranking and response compression are outside v1.

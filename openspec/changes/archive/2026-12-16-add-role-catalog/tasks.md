@@ -11,7 +11,7 @@
 
 - [x] 2.1 Preserve user-defined names, optional fields and candidate order. Test unfamiliar provider and effort values, model identifiers with additional slashes and multiple efforts for the same model.
 - [x] 2.2 Filter exact provider matches across all roles. Check a disabled first choice, similarly named providers, the same model through two providers and empty lists before and after filtering. Verify that empty arrays serialize as `[]`.
-- [x] 2.3 Turn the [README configuration](../../../README.md#example) and [expected JSON](../../../ROADMAP.md#example-catalog) into a regression case. Compare roles by name and each preference list in order.
+- [x] 2.3 Turn the [README configuration](../../../../README.md#example) and [expected JSON](../../../../ROADMAP.md#example-catalog) into a regression case. Compare roles by name and each preference list in order.
 
 ## 3. Serve the catalog over MCP
 
@@ -22,5 +22,5 @@
 
 ## 4. Check the lead workflow
 
-- [x] 4.1 Try the [standing instruction](../../../ROADMAP.md#suggested-standing-instruction) with a synthetic conversational request and an OpenSpec task. Simulate worker availability. Record whether the lead reads the catalog, keeps a small mapping with its feature, retains a high-risk design decision and picks an independent reviewer in preference order.
+- [x] 4.1 Try the [standing instruction](../../../../ROADMAP.md#suggested-standing-instruction) with a synthetic conversational request and an OpenSpec task. Simulate worker availability. Record whether the lead reads the catalog, keeps a small mapping with its feature, retains a high-risk design decision and picks an independent reviewer in preference order.
 - [x] 4.2 Repeat with an unavailable preferred model, an unavailable required model, a project restriction and an empty candidate list. Record whether the lead uses an allowed alternative, keeps work local when permitted or reports a conflict. Document deviations separately from server failures. Use no paid workers or project files in either trial.
