@@ -60,6 +60,24 @@ jobs:
         run: sh scripts/install_test.sh
       - if: runner.os == 'Windows'
         run: ./scripts/install_test.ps1
+      - name: Install pinned native clients in a temporary directory
+        shell: pwsh
+        run: |
+          $prefix = Join-Path $env:RUNNER_TEMP 'synod-clients'
+          npm install --prefix $prefix --ignore-scripts --no-save --no-audit --no-fund '@openai/codex@0.177.4' '@anthropic-ai/claude-code@2.1.337'
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          $platform = node -p "process.platform + '-' + process.arch"
+          $suffix = if ($IsWindows) { '.exe' } else { '' }
+          foreach ($client in @("@openai/codex-$platform/vendor/*/bin/codex", "@anthropic-ai/claude-code-$platform/claude")) {
+            $binary = Get-Item -Path "$prefix/node_modules/$client$suffix"
+            if (!$binary) { throw "Missing native client $client" }
+            $binary.DirectoryName >> $env:GITHUB_PATH
+          }
+      - name: Check client discovery and installed MCP commands
+        shell: pwsh
+        timeout-minutes: 5
+        run: |
+          if ($IsWindows) { python scripts/client_smoke.py } else { python3 scripts/client_smoke.py }
       - name: Verify published installation, update, cleanup and offline MCP
         if: github.event_name == 'workflow_dispatch' && inputs.upgrade_from != ''
         env:
