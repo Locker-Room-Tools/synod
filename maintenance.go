@@ -1,6 +1,7 @@
 package main
 
 import (
+	"context"
 	"crypto/sha256"
 	"encoding/hex"
 	"errors"
@@ -48,8 +49,8 @@ func maintain(command string) error {
 	if runtime.GOARCH != "amd64" && runtime.GOARCH != "arm64" {
 		return fmt.Errorf("no release asset for %s/%s", runtime.GOOS, runtime.GOARCH)
 	}
-	asset := "synod-" + runtime.GOOS + "-" + runtime.GOARCH + suffix
-	latest, err := updateInstallation(active, original, version, asset, suffix, githubReleases())
+	asset := releaseAsset()
+	latest, err := updateInstallation(context.Background(), active, original, version, asset, suffix, githubReleases())
 	if err != nil {
 		return err
 	}
@@ -59,6 +60,10 @@ func maintain(command string) error {
 		fmt.Printf("Updated Synod from %s to %s. Restart the MCP client to use the update.\n", version, latest)
 	}
 	return nil
+}
+
+func releaseAsset() string {
+	return "synod-" + runtime.GOOS + "-" + runtime.GOARCH + executableSuffix()
 }
 
 func executableSuffix() string {
@@ -110,8 +115,8 @@ func managedExecutable(suffix string) (string, os.FileInfo, error) {
 	return path, info, nil
 }
 
-func updateInstallation(active string, original os.FileInfo, current, asset, suffix string, source releaseSource) (string, error) {
-	result, err := source.latest()
+func updateInstallation(ctx context.Context, active string, original os.FileInfo, current, asset, suffix string, source releaseSource) (string, error) {
+	result, err := source.latest(ctx)
 	if err != nil {
 		return "", err
 	}
@@ -120,7 +125,7 @@ func updateInstallation(active string, original os.FileInfo, current, asset, suf
 	}
 
 	dir := filepath.Dir(active)
-	staged, err := source.stage(result, asset, dir)
+	staged, err := source.stage(ctx, result, asset, dir)
 	if err != nil {
 		return "", err
 	}
@@ -132,6 +137,9 @@ func updateInstallation(active string, original os.FileInfo, current, asset, suf
 	}
 	defer unlock()
 	if err := checkExecutable(active, original); err != nil {
+		return "", err
+	}
+	if err := ctx.Err(); err != nil {
 		return "", err
 	}
 	if err := activateUpdate(active, staged, current, suffix, runtime.GOOS == "windows"); err != nil {
@@ -235,16 +243,6 @@ func checkBackupDirectory(dir string) error {
 		return fmt.Errorf("backup path %q must be a regular directory", dir)
 	}
 	return nil
-}
-
-func pruneOldBackups() {
-	suffix := executableSuffix()
-	active, original, err := managedExecutable(suffix)
-	if err != nil {
-		return
-	}
-	// A busy installation or locked file can wait until the next server start.
-	_, _ = cleanupInstallation(active, original, suffix, version)
 }
 
 // An empty current version requests explicit cleanup, including the rollback copy.

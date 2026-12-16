@@ -7,12 +7,14 @@ import (
 	"os"
 	"slices"
 	"strings"
+	"time"
 
 	"github.com/pelletier/go-toml/v2"
 )
 
 type catalog struct {
-	Roles []role `json:"roles"`
+	updateInterval time.Duration // Zero disables checks. Never exposed through MCP.
+	Roles          []role        `json:"roles"`
 }
 
 type role struct {
@@ -53,10 +55,14 @@ func parseCatalog(data []byte) (catalog, error) {
 		}
 		return catalog{}, errors.New("invalid TOML")
 	}
-	if err := checkFields(document, "top level", "providers", "roles"); err != nil {
+	if err := checkFields(document, "top level", "providers", "roles", "updates"); err != nil {
 		return catalog{}, err
 	}
 
+	interval, err := parseUpdateInterval(document["updates"])
+	if err != nil {
+		return catalog{}, err
+	}
 	disabled, err := disabledProviders(document["providers"])
 	if err != nil {
 		return catalog{}, err
@@ -66,7 +72,7 @@ func parseCatalog(data []byte) (catalog, error) {
 		return catalog{}, errors.New("roles must be a table")
 	}
 
-	result := catalog{Roles: make([]role, 0, len(roleTables))}
+	result := catalog{updateInterval: interval, Roles: make([]role, 0, len(roleTables))}
 	for _, name := range slices.Sorted(maps.Keys(roleTables)) {
 		entry, err := parseRole(name, roleTables[name])
 		if err != nil {
@@ -83,6 +89,36 @@ func parseCatalog(data []byte) (catalog, error) {
 		})
 	}
 	return result, nil
+}
+
+func parseUpdateInterval(value any) (time.Duration, error) {
+	if value == nil {
+		return 0, nil
+	}
+	fields, ok := value.(map[string]any)
+	if !ok {
+		return 0, errors.New("updates must be a table")
+	}
+	if err := checkFields(fields, "updates", "enabled", "interval"); err != nil {
+		return 0, err
+	}
+	enabled, ok := fields["enabled"].(bool)
+	if !ok && fields["enabled"] != nil {
+		return 0, errors.New("updates.enabled must be a boolean")
+	}
+	interval := 24 * time.Hour
+	if raw, present := fields["interval"]; present {
+		text, _ := raw.(string)
+		d, err := time.ParseDuration(text)
+		if err != nil || d <= 0 {
+			return 0, errors.New("updates.interval must be a positive duration such as 24h")
+		}
+		interval = d
+	}
+	if !enabled {
+		return 0, nil
+	}
+	return interval, nil
 }
 
 func disabledProviders(value any) (map[string]bool, error) {
