@@ -1,6 +1,6 @@
 ## Context
 
-The [role catalog](../../specs/role-catalog/spec.md) is a complete, ordered set of user preferences. The [lead agent](../../../docs/adr/0001-lead-controls-execution.md) needs all fallback choices in the same call. Two roles can use the same candidates in opposite orders. Sharing a candidate is safe when both its model and its optional effort match exactly.
+The [role catalog](../../../specs/role-catalog/spec.md) is a complete, ordered set of user preferences. The [lead agent](../../../../docs/adr/0001-lead-controls-execution.md) needs all fallback choices in the same call. Two roles can use the same candidates in opposite orders. Sharing a candidate is safe when both its model and its optional effort match exactly.
 
 ## Goals / Non-Goals
 
@@ -65,7 +65,7 @@ Build candidates from one validated, filtered catalog. Keep the existing determi
 
 Evaluate once during initial snapshot construction and once per accepted refresh. Compare complete serialized candidates including headers and tables. Estimate one token per four UTF-8 bytes without rounding. Prefer inline rows over indexed rows on a tie. Keep v1 unless the winning row format saves more than 64 bytes. The [evaluation](evaluation.md) records the margin, instruction costs and limits of this estimate. No tokenizer ships with the server.
 
-Keep the chosen text with the snapshot. A successful reload replaces text and references together. A failed refresh follows the [reload contract](../reload-role-catalog/specs/role-catalog/spec.md). An index never identifies a model outside its own response.
+Keep the chosen text with the snapshot. A successful reload replaces text and references together. A failed refresh follows the [reload contract](../2026-12-16-reload-role-catalog/specs/role-catalog/spec.md). An index never identifies a model outside its own response.
 
 ## Evidence and trade-offs
 
@@ -78,7 +78,7 @@ The [Synapse tool format](https://github.com/Locker-Room-Tools/synapse/blob/99a1
 | Six roles with the same three choices | 297 | 227 | 151 | 129 |
 | Six roles with all six permutations of those choices | 297 | 227 | 151 | 244 |
 
-The repeated fixtures keep the example role names and descriptions. The three choices are `primary/reasoner` at `xhigh`, `local/reviewer` at `high` and `primary/researcher` without effort. Shared lists lose most of their advantage when priority changes. The separate model and effort tables in the [earlier measurements](../../../ROADMAP.md#beyond-v1) add another lookup for the lead.
+The repeated fixtures keep the example role names and descriptions. The three choices are `primary/reasoner` at `xhigh`, `local/reviewer` at `high` and `primary/researcher` without effort. Shared lists lose most of their advantage when priority changes. The separate model and effort tables in the [earlier measurements](../../../../ROADMAP.md#compact-response-experiments) add another lookup for the lead.
 
 ## Risks / Trade-offs
 

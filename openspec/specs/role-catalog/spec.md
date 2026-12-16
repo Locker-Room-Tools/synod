@@ -8,7 +8,7 @@ Give a lead agent a portable list of user-defined roles and ordered model prefer
 
 ### Requirement: Configuration selection at startup
 
-Synod SHALL load `~/.config/synod/synod.toml` under the current user's home directory unless `--config <path>` selects another file. A relative override SHALL resolve against the process working directory. Synod SHALL load only the selected file before serving MCP requests and serve the same catalog until restart.
+Synod SHALL load `~/.config/synod/synod.toml` under the current user's home directory unless `--config <path>` selects another file. A relative override SHALL resolve against the process working directory. Synod SHALL load only the selected file before serving MCP requests and cache the result until an explicit reload or process restart.
 
 #### Scenario: Default file across projects
 
@@ -19,7 +19,7 @@ Synod SHALL load `~/.config/synod/synod.toml` under the current user's home dire
 #### Scenario: An edit takes effect after restart
 
 - **GIVEN** Synod starts with `--config ./prefs.toml` while a different default file exists
-- **WHEN** the user edits `prefs.toml` after startup
+- **WHEN** the user edits `prefs.toml` after startup without requesting a reload
 - **THEN** calls in the running process still return the original preferences from `prefs.toml`
 - **AND** a new process started with the same argument returns the edited preferences
 
@@ -117,11 +117,11 @@ Synod SHALL exclude a candidate from every role when its provider has `enabled =
 
 ### Requirement: Read-only catalog tool
 
-Synod SHALL expose exactly one read-only MCP tool named `synod_roles` over stdio. It SHALL accept an empty object and return the entire catalog as one JSON object with a `roles` array. Each role SHALL contain `name`, optional `description` and `preferences`. Only preference order conveys priority. Standard output SHALL contain only MCP messages.
+Synod SHALL expose exactly one read-only MCP tool, `synod_roles`, over stdio. It SHALL accept `{}` and return the complete catalog as a JSON object with a `roles` array. Roles SHALL remain objects with `name`, optional `description` and `preferences` unless the operator opts into compact mode at startup. Only preference order conveys priority. Standard output SHALL contain only MCP messages.
 
 #### Scenario: Discover and read the complete catalog
 
-- **WHEN** an MCP client lists tools and calls `synod_roles` with `{}`
+- **WHEN** an MCP client lists tools and calls `synod_roles` with `{}` using the default server settings
 - **THEN** the client discovers only `synod_roles` and receives all roles in one result
 - **AND** for a single role `review` with one preference `local/a` and no optional fields the JSON payload is `{"roles":[{"name":"review","preferences":[{"model":"local/a"}]}]}`
 
@@ -130,6 +130,12 @@ Synod SHALL expose exactly one read-only MCP tool named `synod_roles` over stdio
 - **WHEN** a client passes a role selector, a file path or a task prompt as a tool argument
 - **THEN** Synod rejects the call without reading a caller-selected file or returning a partial catalog
 - **AND** the next valid call still succeeds
+
+#### Scenario: Existing client with many repeated preferences
+
+- **GIVEN** the server starts without opting into compact responses
+- **WHEN** many roles have identical preferences
+- **THEN** the tool still returns ordinary v1 objects without headers, indices or duplicate structured content
 
 ### Requirement: Local advisory boundary
 
@@ -141,3 +147,112 @@ Synod SHALL serve the catalog without accessing provider APIs, credentials, proj
 - **WHEN** the lead requests the catalog twice
 - **THEN** both calls succeed without invoking a provider or starting a worker
 - **AND** the configuration remains unchanged and no history is written
+
+### Requirement: Explicit reload command
+
+The command `synod reload` SHALL use the server's default and override rules and validate the entire selected file before signaling a refresh. It SHALL NOT change the TOML file or start an MCP session. If validation or signaling fails it SHALL return a nonzero exit code with a diagnostic on stderr and leave any earlier signal intact.
+
+#### Scenario: Invalid edit
+- **GIVEN** running servers with valid cached roles
+- **WHEN** a user edits the file to contain an invalid candidate and runs `synod reload`
+- **THEN** the command fails and the servers continue to return their prior catalogs
+
+#### Scenario: Unrelated file at the signal path
+- **WHEN** an unrelated file or symbolic link occupies the signal path
+- **THEN** normal catalog reads still succeed and the reload command refuses to overwrite the entry
+
+#### Scenario: Explicit path
+- **WHEN** the user runs `synod reload --config ./other.toml` with valid input in a writable directory
+- **THEN** the command succeeds and only signals processes using that configuration path
+
+### Requirement: Consistent refresh on the next call
+
+Running servers SHALL apply a successful reload on the next `synod_roles` call without disconnecting clients. They SHALL return only complete catalogs. An intervening edit that differs from the signaled bytes SHALL cause a tool error without replacing the cache. A subsequent valid reload SHALL restore service through the same connections.
+
+#### Scenario: Multiple clients and separate configurations
+- **GIVEN** two processes using one file and a third using a different file
+- **WHEN** the user changes and reloads the shared configuration
+- **THEN** both connected clients receive the updated roles on their next calls
+- **AND** the third receives its existing catalog
+
+#### Scenario: Edit after validation
+- **WHEN** the file changes between a successful reload and the next call
+- **THEN** the call fails without returning an unapproved or stale catalog
+- **AND** reloading the valid current file makes the next call succeed
+
+#### Scenario: Repeated content
+- **GIVEN** a server started with content B while a marker for content A already existed
+- **WHEN** the user restores A and runs reload again
+- **THEN** the connected client receives A on the next call
+
+### Requirement: Show the selected configuration path
+`synod config path [--config <path>]` SHALL print one absolute path followed by a newline without reading or modifying the file, launching an editor or starting MCP. Missing or empty override values SHALL fail with a diagnostic on stderr.
+
+#### Scenario: Before setup
+- **WHEN** a user runs `synod config path` with no configuration file
+- **THEN** the command prints the absolute default path under their home directory and succeeds
+
+#### Scenario: Relative override
+- **WHEN** a user runs `synod config path --config ./team.toml`
+- **THEN** the command resolves the file relative to the working directory even when no home directory is configured
+
+### Requirement: Single self-contained response
+
+Each successful result SHALL contain one minified JSON text item without a duplicate in `structuredContent`. Decoding SHALL reproduce the complete filtered v1 catalog, including descriptions, empty lists, duplicates and order. The server SHALL NOT sample, truncate, rerank or infer values.
+
+#### Scenario: First call in a new session
+
+- **WHEN** a client reads an indexed catalog for the first time
+- **THEN** all choices can be resolved from the single text item without prior state, another call or network access
+- **AND** no duplicate catalog appears in the MCP result
+
+### Requirement: Response-local choices
+
+The indexed form SHALL include a `choices` array of distinct retained candidate rows in first-use order. Each index SHALL be a zero-based integer addressing that array in the same response. Candidate identity SHALL include the exact full model identifier and the presence and value of effort.
+
+#### Scenario: One model with distinct efforts and a repeated fallback
+
+- **GIVEN** the first role lists `team/a` with effort `high`, without effort, with effort `low` and again with effort `high`
+- **WHEN** Synod uses indexed rows
+- **THEN** the choices are `[["team/a","high"],["team/a"],["team/a","low"]]`
+- **AND** the role references `[0,1,2,0]`
+- **AND** another role listing the same choices in reverse preference order references `[0,2,1,0]`
+
+### Requirement: Positional rows
+
+Compact rows SHALL declare `role_fields` in order with `name`, either `preferences` for inline rows or `choice_indices` for indexed rows, then optional `description`. Both forms SHALL declare `preference_fields` with `model` and optional `effort`. Missing trailing values SHALL be omitted. An unused optional column SHALL be omitted from its header.
+
+#### Scenario: Optional values and an excluded provider
+
+- **GIVEN** role `a` has no description and only disabled candidates, and role `b` has an explicitly empty description and one candidate `local/b` without effort
+- **WHEN** Synod uses inline rows
+- **THEN** the rows are `[["a",[]],["b",[["local/b"]],""]]`
+- **AND** `preference_fields` is `["model"]`
+- **AND** no disabled choice appears anywhere in the response
+
+### Requirement: Adaptive snapshot encoding
+
+In compact mode Synod SHALL compare v1 objects, inline rows and indexed rows using a deterministic local cost estimate that accounts for headers and tables. It SHALL retain v1 for an empty catalog, a tie with v1 or uncertain savings. It SHALL prefer inline rows when both compact forms offer the same estimated saving.
+
+#### Scenario: Small catalog
+
+- **WHEN** the server evaluates a single role `review` with one candidate `local/a` and no optional fields
+- **THEN** it retains the smaller v1 object encoding
+
+#### Scenario: Different preference orders
+
+- **GIVEN** several roles reuse the same choices in different orders
+- **WHEN** indexed rows have the lowest estimated cost by more than the selection margin
+- **THEN** the response uses one choices table and each role keeps its own ordered indices
+
+### Requirement: Cache one encoding per snapshot
+
+The server SHALL select and cache one complete encoding at snapshot construction after validation and provider filtering. A refresh SHALL replace the encoded catalog and all references together.
+
+#### Scenario: Snapshot refresh
+
+- **GIVEN** a server has cached an indexed response
+- **WHEN** a successful reload changes the catalog so inline rows are the clear lowest-cost encoding
+- **THEN** the next call returns the complete new inline response without the old choices table
+- **AND** repeated calls reuse identical text until the next accepted refresh or restart
+- **AND** a failed refresh never installs a partially encoded snapshot

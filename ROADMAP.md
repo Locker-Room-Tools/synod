@@ -1,6 +1,29 @@
 # Synod roadmap
 
-The goal for v1 is to let a lead agent read a user's role preferences in one local MCP call. The first client to test is Codex Desktop. See the [README](README.md) for the intended workflow.
+Synod lets a lead agent read a user's ordered model preferences in one local MCP call. The latest published version is [v0.0.2](https://github.com/Locker-Room-Tools/synod/releases/tag/v0.0.2). See the [README](README.md) for setup.
+
+## Current status
+
+| Area | Available in v0.0.2 |
+| --- | --- |
+| [Role catalog](openspec/specs/role-catalog/spec.md) | Custom roles, provider exclusions, ordered fallbacks, `config path` and explicit reloads |
+| [Compact responses](README.md#compact-responses) | Optional `--compact` with a self-contained response per snapshot. Default clients keep JSON objects. |
+| [Agent integrations](plugins/synod/README.md) | Local Codex and Claude Code plugins share a delegation skill and stdio server. Direct MCP registration is also supported. |
+| [Distribution](docs/installation.md) | Six binaries, verified installation, explicit updates, cleanup and automatic retention of one rollback copy |
+| [Release pipeline](openspec/specs/release-pipeline/spec.md) | Protected `dev` and `main`, CI on three operating systems, security checks and manual publication from a version branch |
+
+## Next checks
+
+- [x] Verify the [manual release workflow](https://github.com/Locker-Room-Tools/synod/actions/runs/49796847837), the published checksums and the required checks on both protected branches.
+- [x] Verify a clean install, an upgrade from v0.0.1 to v0.0.2 and cleanup on macOS arm64 with the same configuration.
+- [ ] Repeat the [complete installation cycle](openspec/changes/manage-installations/tasks.md) in isolated Linux and Windows profiles. Check the TOML file after each operation and start the MCP server offline. Installer fixtures already run on all three platforms.
+- [ ] Try a real delegation in Claude Code with an unavailable first choice. Plugin installation and catalog retrieval have been checked separately.
+
+## Other agent clients
+
+Evaluate OpenCode as a possible next client. Start with a short setup example that registers the existing stdio command and reuses the [lead instructions](docs/agents.md). Check discovery, the empty request, ordered fallbacks, reload and removal in an isolated profile. Record which model and effort settings the client can actually apply before deciding whether it needs a plugin.
+
+Keep client setup separate from the catalog format. The lead remains responsible for authorization and execution.
 
 ## First OpenSpec change
 
@@ -35,19 +58,13 @@ V1 loads `~/.config/synod/synod.toml` or the file selected by `--config` at star
 
 See the [manual workflow trial](openspec/changes/archive/2026-12-16-add-role-catalog/workflow-trial.md) for what we checked and the limits of the simulation.
 
-## Distribution
-
-- [x] Add [per-user installers](docs/installation.md), explicit self-update and cleanup of verified backups.
-- [x] Prune older verified backups on MCP startup while keeping the most recent usable previous version.
-- [ ] Verify the complete install and update cycle on macOS, Linux and Windows with staged release binaries.
-- [x] Prepare [PR checks](.github/workflows/ci.yml), a separate [release workflow](.github/workflows/release.yml) and the [release checklist](docs/releasing.md).
-- [ ] Verify branch protection and the release workflow on GitHub before announcing downloads.
-
 ## Beyond v1
 
 Local SQLite history could later help a user compare outcomes by project, role, actual provider, model and effort. Useful signals include elapsed time, retries, usage, rework, automated checks and the lead's verdict. Keep prompts, source code and secrets out of that history. Any adaptive ranking would need enough comparable observations to justify changing the user's order.
 
-V1 uses plain JSON and collects no statistics. The optional [compact mode](README.md#compact-responses) compares v1 objects, inline rows and a response-local table of model and effort pairs. The [Synapse response format](https://github.com/Locker-Room-Tools/synapse/blob/99a123c2e5140d0a485561ecb0b9ba2f325f803b/docs/tools.md#L116-L131) inspired the initial experiments below.
+## Compact response experiments
+
+Synod collects no statistics. The optional [compact mode](README.md#compact-responses) compares v1 objects, inline rows and a response-local table of model and effort pairs. The [Synapse response format](https://github.com/Locker-Room-Tools/synapse/blob/99a123c2e5140d0a485561ecb0b9ba2f325f803b/docs/tools.md#L116-L131) inspired the initial experiments below.
 
 Exploratory counts use `o200k_base` on minified tool text, including the field names and tables. The second fixture uses the same six roles with the same three ordered choices per role.
 
@@ -56,13 +73,13 @@ Exploratory counts use `o200k_base` on minified tool text, including the field n
 | `synod.example.toml`, 8 preferences | 192 | 153 | 151 | 158 |
 | Repeated choices, 18 preferences | 297 | 227 | 190 | 181 |
 
-The [compact response evaluation](openspec/changes/optimize-mcp-responses/evaluation.md) includes the decoding instructions, lead decisions and reload checks. Keep v1 as the default for clients that rely on role objects.
+The [compact response evaluation](openspec/changes/archive/2026-12-16-optimize-mcp-responses/evaluation.md) includes the decoding instructions, lead decisions and reload checks. Keep v1 as the default for clients that rely on role objects.
 
 ## V1 verification examples
 
 ### Example catalog
 
-For the [README example](README.md#example), the proposed JSON result of calling `synod_roles` with `{}` is shown below. Only the order within each preference list carries priority.
+For the [README example](README.md#example), the default JSON result of calling `synod_roles` with `{}` is shown below. Only the order within each preference list carries priority.
 
 ```json
 {
