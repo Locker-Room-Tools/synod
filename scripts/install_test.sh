@@ -24,7 +24,8 @@ set -eu
 while [ "$1" != --output ]; do shift; done
 case "$3" in
     https://github.com/Locker-Room-Tools/synod/releases/latest/download/checksums.txt) cp "$HOME/manifest" "$2" ;;
-    https://github.com/Locker-Room-Tools/synod/releases/latest/download/"$ASSET") cp "$HOME/payload" "$2" ;;
+    https://github.com/Locker-Room-Tools/synod/releases/latest/download/"$ASSET") cp "$HOME/payload" "$2"
+        if [ "${INTERRUPT:-0}" = 1 ]; then echo 'transfer interrupted' >&2; exit 18; fi ;;
     *) exit 1 ;;
 esac
 STUB
@@ -47,6 +48,9 @@ printf '%s  %s\n' "$hash" "$ASSET" > "$HOME/manifest"
 ln -s "$root" "$HOME/.local"
 reject "symbolic links"
 unlink "$HOME/.local"
+(INTERRUPT=1 reject "transfer interrupted")
+[ ! -e "$target" ]
+[ -z "$(ls -A "$HOME/.local/bin")" ]
 printf 'corrupt' > "$HOME/payload"
 reject "Invalid SHA-256"
 printf 'abc' > "$HOME/payload"
@@ -66,6 +70,11 @@ sh "$installer"
 [ -x "$target" ]
 cmp "$HOME/payload" "$target"
 reject "already exists"
+unlink "$target"
+export ASSET=synod-darwin-arm64
+printf '%s  %s\n' "$hash" "$ASSET" > "$HOME/manifest"
+SYSTEM=Darwin CPU=arm64 sh "$installer"
+cmp "$HOME/payload" "$target"
 unlink "$target"
 export ASSET=synod-darwin-amd64
 printf '%s  %s\n' "$hash" "$ASSET" > "$HOME/manifest"
