@@ -1,6 +1,6 @@
 {
   "name": "synod",
-  "version": "0.0.2",
+  "version": "0.1.0",
   "description": "Read ordered model and effort preferences before delegating work.",
   "author": {
     "name": "Locker Room Tools"
@@ -8,7 +8,7 @@
   "license": "MIT",
   "repository": "https://github.com/Locker-Room-Tools/synod",
   "skills": "./skills/",
-  "mcpServers": "./.mcp.json",
+  "mcpServers": "./.codex-mcp.json",
   "interface": {
     "displayName": "Synod",
     "logo": "./assets/icon.png",

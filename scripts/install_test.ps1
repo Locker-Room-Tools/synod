@@ -6,7 +6,7 @@ $env:USERPROFILE = $root
 $target = Join-Path $root '.local/bin/synod.exe'
 $installer = Join-Path $PSScriptRoot 'install.ps1'
 $hash = 'ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad'
-function Invoke-WebRequest($Uri, $TimeoutSec) {
+function Invoke-WebRequest($Uri, $TimeoutSec, [switch]$UseBasicParsing) {
     $base = 'https://github.com/Locker-Room-Tools/synod/releases/latest/download/'
     if ($Uri -eq ($base + 'checksums.txt')) {
         return @{ Content = "$hash  synod-windows-amd64.exe`n$hash  synod-windows-arm64.exe" }
@@ -34,7 +34,16 @@ try {
     [IO.File]::Delete($target)
     & $installer
     if ([IO.File]::ReadAllText($target) -ne 'abc') { throw 'Incorrect installation' }
+    $receipt = Join-Path (Split-Path $target) ".synod-installed-$hash"
+    if (!(Test-Path -LiteralPath $receipt -PathType Leaf)) { throw 'Missing installation receipt' }
     Assert-Refusal 'already exists'
+    [IO.File]::WriteAllText($target, 'modified')
+    try {
+        & (Join-Path $PSScriptRoot '../plugins/synod/install.ps1') -Launch
+        throw 'Executed modified file'
+    } catch {
+        if (!$_.Exception.Message.Contains('Unverified Synod')) { throw }
+    }
 } finally {
     $env:USERPROFILE = $previousHome
     if (Test-Path -LiteralPath $root) { Remove-Item -LiteralPath $root -Recurse -Force }

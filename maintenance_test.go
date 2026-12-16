@@ -42,6 +42,10 @@ func TestUpdateReleaseFixture(t *testing.T) {
 			writeConfig(t, active, oldExecutable, 0o755)
 			writeConfig(t, config, readmeConfig, 0o600)
 			source := localRelease(t, tt.tag, tt.change)
+			oldReceipt := installReceipt(active, fmt.Sprintf("%x", sha256.Sum256([]byte(oldExecutable))))
+			if tt.name == "newer" {
+				writeConfig(t, oldReceipt, "", 0o600)
+			}
 
 			next, err := updateInstallation(t.Context(), active, fileInfo(t, active), "v1.9.0", fixtureAsset, suffix, source)
 			if tt.errorPart != "" {
@@ -57,6 +61,10 @@ func TestUpdateReleaseFixture(t *testing.T) {
 					t.Errorf("installed version = %q, want %s", next, tt.tag)
 				}
 				assertFile(t, active, newExecutable)
+				if _, err := os.Lstat(oldReceipt); !os.IsNotExist(err) {
+					t.Fatal("obsolete receipt survived activation")
+				}
+				assertFile(t, installReceipt(active, testRelease("").digest), "")
 				digest := sha256.Sum256([]byte(oldExecutable))
 				assertFile(t, filepath.Join(dir, backupDirectory, fmt.Sprintf("synod-v1.9.0-%x%s", digest, suffix)), oldExecutable)
 			} else {
@@ -128,6 +136,10 @@ func (transport fixtureTransport) RoundTrip(request *http.Request) (*http.Respon
 	return transport(request)
 }
 
+func testRelease(path string) stagedRelease {
+	return stagedRelease{path: path, digest: fmt.Sprintf("%x", sha256.Sum256([]byte(newExecutable)))}
+}
+
 func TestActivationFailureKeepsExecutable(t *testing.T) {
 	for _, mode := range []struct {
 		name    string
@@ -140,11 +152,14 @@ func TestActivationFailureKeepsExecutable(t *testing.T) {
 			dir := t.TempDir()
 			active := filepath.Join(dir, "synod")
 			writeConfig(t, active, oldExecutable, 0o755)
-			err := activateUpdate(active, filepath.Join(dir, "missing"), "v1.9.0", "", mode.windows)
+			err := activateUpdate(active, testRelease(filepath.Join(dir, "missing")), "v1.9.0", "", mode.windows)
 			if err == nil || !strings.Contains(err.Error(), "activate update") {
 				t.Fatalf("expected activation error, got %v", err)
 			}
 			assertFile(t, active, oldExecutable)
+			if _, err := os.Lstat(installReceipt(active, testRelease("").digest)); !os.IsNotExist(err) {
+				t.Fatal("failed activation left a receipt")
+			}
 			backups, err := os.ReadDir(filepath.Join(dir, backupDirectory))
 			if err != nil || len(backups) != 0 {
 				t.Errorf("unexpected backup entries after restoring active executable: %v, %v", backups, err)
@@ -159,7 +174,7 @@ func TestCleanupOnlyManagedInactiveVersions(t *testing.T) {
 	staged := filepath.Join(dir, "staged")
 	writeConfig(t, active, oldExecutable, 0o755)
 	writeConfig(t, staged, newExecutable, 0o755)
-	if err := activateUpdate(active, staged, "v1.9.0", "", false); err != nil {
+	if err := activateUpdate(active, testRelease(staged), "v1.9.0", "", false); err != nil {
 		t.Fatal(err)
 	}
 	backups := filepath.Join(dir, backupDirectory)
@@ -304,7 +319,7 @@ func TestExistingBackupMarkerPreservesActiveFile(t *testing.T) {
 	digest := sha256.Sum256([]byte(oldExecutable))
 	marker := filepath.Join(dir, backupDirectory, fmt.Sprintf("synod-v1.9.0-%x%s", digest, backupMarkerSuffix))
 	writeConfig(t, marker, "user file", 0o600)
-	if err := activateUpdate(active, staged, "v1.9.0", "", true); err == nil {
+	if err := activateUpdate(active, testRelease(staged), "v1.9.0", "", true); err == nil {
 		t.Fatal("expected a backup marker collision")
 	}
 	assertFile(t, active, oldExecutable)

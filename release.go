@@ -68,7 +68,12 @@ func (source releaseSource) latest(ctx context.Context) (release, error) {
 	return result, nil
 }
 
-func (source releaseSource) stage(ctx context.Context, result release, asset, dir string) (string, error) {
+type stagedRelease struct {
+	path   string
+	digest string
+}
+
+func (source releaseSource) stage(ctx context.Context, result release, asset, dir string) (stagedRelease, error) {
 	for _, name := range []string{"checksums.txt", asset} {
 		matches := 0
 		for _, file := range result.Assets {
@@ -77,28 +82,28 @@ func (source releaseSource) stage(ctx context.Context, result release, asset, di
 			}
 		}
 		if matches != 1 {
-			return "", fmt.Errorf("release %s must include exactly one %s asset", result.Tag, name)
+			return stagedRelease{}, fmt.Errorf("release %s must include exactly one %s asset", result.Tag, name)
 		}
 	}
 
 	base := source.download + "/" + result.Tag + "/"
 	manifest, err := source.smallDownload(ctx, base+"checksums.txt", "checksums.txt", "")
 	if err != nil {
-		return "", err
+		return stagedRelease{}, err
 	}
 	checksum, err := releaseChecksum(manifest, asset)
 	if err != nil {
-		return "", err
+		return stagedRelease{}, err
 	}
 
 	response, err := source.get(ctx, base+asset, asset, "")
 	if err != nil {
-		return "", err
+		return stagedRelease{}, err
 	}
 	defer response.Body.Close()
 	file, err := os.CreateTemp(dir, ".synod-update-*")
 	if err != nil {
-		return "", fmt.Errorf("stage executable: %w", err)
+		return stagedRelease{}, fmt.Errorf("stage executable: %w", err)
 	}
 	hash := sha256.New()
 	count, writeErr := io.Copy(io.MultiWriter(file, hash), io.LimitReader(response.Body, executableLimit+1))
@@ -107,20 +112,20 @@ func (source releaseSource) stage(ctx context.Context, result release, asset, di
 		os.Remove(file.Name())
 		switch {
 		case writeErr != nil:
-			return "", fmt.Errorf("download %s: %w", asset, writeErr)
+			return stagedRelease{}, fmt.Errorf("download %s: %w", asset, writeErr)
 		case closeErr != nil:
-			return "", fmt.Errorf("close staged executable: %w", closeErr)
+			return stagedRelease{}, fmt.Errorf("close staged executable: %w", closeErr)
 		case count == 0 || count > executableLimit:
-			return "", fmt.Errorf("unexpected size for %s", asset)
+			return stagedRelease{}, fmt.Errorf("unexpected size for %s", asset)
 		default:
-			return "", fmt.Errorf("checksum mismatch for %s", asset)
+			return stagedRelease{}, fmt.Errorf("checksum mismatch for %s", asset)
 		}
 	}
 	if err := os.Chmod(file.Name(), 0o755); err != nil {
 		os.Remove(file.Name())
-		return "", fmt.Errorf("prepare staged executable: %w", err)
+		return stagedRelease{}, fmt.Errorf("prepare staged executable: %w", err)
 	}
-	return file.Name(), nil
+	return stagedRelease{path: file.Name(), digest: checksum}, nil
 }
 
 func (source releaseSource) smallDownload(ctx context.Context, url, name, accept string) ([]byte, error) {
