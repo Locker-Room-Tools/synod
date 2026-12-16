@@ -17,8 +17,8 @@ var version = "dev"
 
 func main() {
 	args := os.Args[1:]
-	var compact bool
-	action := func(path string) error { return serve(path, compact) }
+	var compact, configured bool
+	action := func(path string) error { return serve(path, compact, !configured) }
 	name := "synod"
 	if len(args) > 0 {
 		switch args[0] {
@@ -72,7 +72,6 @@ func main() {
 		fmt.Fprintln(os.Stderr, "synod: unexpected positional arguments (use --config <path>)")
 		os.Exit(2)
 	}
-	configured := false
 	flags.Visit(func(option *flag.Flag) {
 		configured = configured || option.Name == "config"
 	})
@@ -103,10 +102,10 @@ func printConfigPath(path string) error {
 	return err
 }
 
-func serve(path string, compact bool) error {
+func serve(path string, compact, defaultConfig bool) error {
 	// An existing marker predates this process; startup always reads the selected file.
 	marker, _ := readReloadMarker(path + reloadSuffix)
-	text, err := loadSnapshot(path, nil, compact)
+	text, interval, err := loadSnapshot(path, nil, compact)
 	if err != nil {
 		return err
 	}
@@ -117,7 +116,9 @@ func serve(path string, compact bool) error {
 	}
 	openWorld := false
 
-	server := mcp.NewServer(&mcp.Implementation{Name: "synod", Version: version}, nil)
+	server := mcp.NewServer(&mcp.Implementation{Name: "synod", Version: version}, &mcp.ServerOptions{
+		Instructions: "Before choosing a model for authorized delegation, call synod_roles once per session. Reuse the catalog until reload or restart. Respect explicit choices and client restrictions. Reading preferences never authorizes delegation.",
+	})
 	mcp.AddTool(server, &mcp.Tool{
 		Name:        "synod_roles",
 		Description: description,
@@ -139,10 +140,15 @@ func serve(path string, compact bool) error {
 		}, nil, nil
 	})
 	if stableVersion.MatchString(version) {
-		var gc sync.WaitGroup
-		gc.Go(pruneOldBackups)
-		// Let maintenance release the installation lock on normal shutdown.
-		defer gc.Wait()
+		if !defaultConfig {
+			interval = 0
+		}
+		ctx, cancel := context.WithCancel(context.Background())
+		var worker sync.WaitGroup
+		worker.Go(func() { maintainAtStartup(ctx, interval) })
+		// Cancel downloads before waiting for maintenance to release local resources.
+		defer worker.Wait()
+		defer cancel()
 	}
 	return server.Run(context.Background(), &mcp.StdioTransport{})
 }

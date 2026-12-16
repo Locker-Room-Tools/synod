@@ -2,6 +2,11 @@
 # Role names, descriptions, providers, models, and efforts are examples.
 # Candidates are listed from most to least preferred.
 
+# Optional in releases supporting background updates. Leave commented on v0.0.2.
+# [updates]
+# enabled = true
+# interval = "24h"
+
 [providers.secondary]
 enabled = false
 

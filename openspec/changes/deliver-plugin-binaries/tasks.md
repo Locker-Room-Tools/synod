@@ -1,18 +1,18 @@
 ## 1. Establish the installation baseline
 
 - [x] 1.1 Complete the remaining Linux and Windows cycle in `manage-installations` and archive that change before applying the installation delta here.
-- [ ] 1.2 Test the existing managed path, backup lock and active executable checks. Define ownership detection and a documented safe path for ambiguous legacy installations.
+- [x] 1.2 Test the existing managed path, backup lock and active executable checks. Define ownership detection and a documented safe path for ambiguous legacy installations.
 
 ## 2. Bootstrap the shared executable
 
-- [ ] 2.1 Package POSIX shell and PowerShell launchers. Reuse verified installer behavior and test all six target mappings, unsupported targets, interrupted transfers, concurrent first use and unsafe destinations.
+- [ ] 2.1 Package POSIX shell and PowerShell launchers. Write and verify installation receipts during bootstrap and updates, including safe failure and legacy migration tests. Reuse verified installer behavior and test all six target mappings, unsupported targets, interrupted transfers, concurrent first use and unsafe destinations.
 - [ ] 2.2 Resolve the absolute managed path, compare numeric versions against one minimum, preserve newer installs and report explicit upgrade steps for incompatible versions.
 - [ ] 2.3 Install both packages from a local Git fixture. Verify compatible offline startup, missing configuration, direct MCP reuse and removal without changing the shared executable or user data.
 
 ## 3. Add optional background updates
 
-- [ ] 3.1 Validate update options and test defaults, invalid intervals, reloads, custom paths and unchanged role data. Add initialization guidance and align the shared skill in both response modes.
-- [ ] 3.2 Implement one nonblocking due check per installation using persistent attempt state, bounded I/O and coordination with the existing updater and offline GC. Test simultaneous processes, stale state, cancellation and repeated starts with a controlled clock.
+- [x] 3.1 Validate update options and test defaults, invalid intervals, reloads, custom paths and unchanged role data. Add initialization guidance and align the shared skill in both response modes.
+- [x] 3.2 Implement one nonblocking due check per installation using persistent attempt state, bounded I/O and coordination with the existing updater and offline GC. Test simultaneous processes, stale state, cancellation and repeated starts with a controlled clock.
 - [ ] 3.3 Test opt-out, manual override without plugins, corrupt releases, downgrade attempts, Windows locks, recovery and rollback retention. Verify current sessions stay connected and the next launch sees the activated build.
 
 ## 4. Version and test the integration
