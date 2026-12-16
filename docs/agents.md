@@ -18,8 +18,21 @@ bin="$HOME/.local/bin/synod"
 | --- | --- | --- |
 | [Codex](https://developers.openai.com/codex/mcp/) | `codex mcp add synod -- "$bin"` | `codex mcp get synod` |
 | [Claude Code](https://code.claude.com/docs/en/mcp) | `claude mcp add --scope user --transport stdio synod -- "$bin"` | `claude mcp get synod` |
+| [OpenCode 2.3](#opencode) | `opencode mcp add synod --global -- "$bin"` | `opencode mcp list` |
 
 For a different catalog, append `--config /absolute/path/to/team.toml` after the executable. For a large catalog with repeated choices, try [`--compact`](../README.md#compact-responses). Start a new session after changing the command.
+
+### OpenCode
+
+The command above registers Synod for your user account. Check your project and global [MCP settings](https://opencode.ai/docs/mcp-servers/) first. If either already starts Synod, keep one entry and skip registration. You can try the connection without editing any instruction files.
+
+Open a fresh session in another directory and run `opencode mcp list`. On OpenCode 2.3.0 the first result can be empty or show `pending`. Check again against the same running service before changing the configuration. Once `synod` shows `connected`, ask the lead to verify the tool call.
+
+> Call Synod's `synod_roles` with `{}` once. Show the review candidates in order, preserving omitted effort. Flag settings you cannot apply. If the call fails, report the error. Do not start a worker.
+
+With the [sample catalog](../synod.example.toml), compare the response with [the expected review choices](#verify-the-setup). A connection alone does not confirm a role lookup.
+
+To disconnect, open the file printed by `mcp add` (normally `~/.config/opencode/opencode.json`). In OpenCode 2.3.0, delete only the `synod` entry under `mcp.servers`. Restart OpenCode and check that Synod is gone. Keep the executable and TOML.
 
 ## Give the lead a standing instruction
 
