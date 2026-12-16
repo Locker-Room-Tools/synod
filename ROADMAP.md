@@ -39,7 +39,8 @@ See the [manual workflow trial](openspec/changes/archive/2026-12-16-add-role-cat
 
 - [x] Add [per-user installers](docs/installation.md), explicit self-update and cleanup of verified backups.
 - [ ] Verify the complete install and update cycle on macOS, Linux and Windows with staged release binaries.
-- [ ] Implement the deferred `publish-github-releases` OpenSpec change for PR checks, tagged builds, checksums and publication.
+- [x] Prepare the [CI and release workflow](.github/workflows/ci.yml) and [release checklist](docs/releasing.md).
+- [ ] Verify branch protection and the release workflow on GitHub before announcing downloads.
 
 ## Beyond v1
 

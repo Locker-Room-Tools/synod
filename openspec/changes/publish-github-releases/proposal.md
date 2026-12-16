@@ -6,9 +6,9 @@ Users need a stable release location for installation and upgrades. A failed bui
 
 ## What Changes
 
-- Plan GitHub Actions checks for pull requests and a separate release workflow for stable version tags.
+- Add GitHub Actions checks for pull requests and a separate release workflow for stable version tags.
 - Build standalone binaries and publish the complete verified set to Locker-Room-Tools/synod on GitHub.
-- Keep this change pending until the server, installer and update commands are ready.
+- Keep live release verification pending until the repository is ready for publication.
 
 ## Capabilities
 
@@ -22,4 +22,4 @@ None.
 
 ## Impact
 
-Future workflows will use GitHub-hosted runners and GitHub Releases. This proposal grants no publication rights, changes no repository visibility and creates no release.
+Only the release job receives write access. The workflow leaves repository visibility under maintainer control.

@@ -6,7 +6,7 @@ The public release channel will be GitHub Releases for `Locker-Room-Tools/synod`
 
 ## Goals / Non-Goals
 
-Keep CI independent of publishing. Target standalone Go binaries with no package registry or background updater. No deployment occurs in this planning change.
+Keep CI independent of publishing. Target standalone Go binaries with no package registry or background updater. Local verification uses isolated tags and simulated uploads. Publishing requires a stable release tag pushed to GitHub.
 
 ## Decisions
 
