@@ -1,25 +1,26 @@
 ## Why
 
-Today both plugins run `synod` from PATH. A user must install it separately and keep the client environment, binary and skill compatible. We already publish verified binaries for all six targets. An agent should be able to start the matching release directly from a plugin installation.
+Codex, Claude Code and direct MCP clients can share one managed Synod executable. A skill fix should reach plugin users without a Go release. A binary fix should reach standalone users without installing or refreshing a marketplace.
 
 ## What Changes
 
-- Keep both marketplace entries, the shared delegation skill and launchers in this repository. Select the host target automatically with POSIX shell or PowerShell.
-- Fetch one exact GitHub Release asset before the first MCP start, verify it against the plugin's digest and reuse it offline. Isolate cached versions from the standalone installation and from other clients.
-- Generate the plugin's release metadata from verified assets. Exercise the installed launch commands on GitHub Actions, including native Windows.
-- Explain when to consult Synod through MCP initialization and the shared skill. Preserve user instructions, role configuration and control of delegation.
+- Bootstrap one verified per-user installation from either plugin using POSIX shell and PowerShell. Keep the existing standalone installers, explicit update command and backup collector.
+- Allow users to enable a bounded background check at MCP startup. Preserve offline startup and avoid duplicate checks across clients.
+- Version the shared integration independently of the executable. Have CI prepare and check both manifests together and declare the oldest compatible published Synod release.
+- Keep the skill, MCP definitions and marketplace catalogs in this repository. Add concise MCP initialization guidance and test native client launch on GitHub Actions.
 
 ## Capabilities
 
 ### New Capabilities
 
-- `plugin-delivery` — Acquire, verify, run and retire native binaries for Codex and Claude Code.
+- `plugin-delivery` — Bootstrap and run a shared installation from Codex and Claude Code.
 
 ### Modified Capabilities
 
-- `release-pipeline` — Check installed launchers and prepare a verified release pin for a subsequent plugin update.
-- `role-catalog` — Supply short server instructions during initialization.
+- `installation` — Allow opt-in background updates alongside explicit updates. This delta follows [manage-installations](../manage-installations/tasks.md).
+- `release-pipeline` — Prepare independent plugin versions and check compatibility and native launch.
+- `role-catalog` — Validate optional update preferences and supply short server instructions.
 
 ## Impact
 
-A cold plugin launch needs GitHub access. A verified cache hit and the MCP server itself stay offline. Direct MCP users keep the [standalone maintenance flow](../manage-installations/specs/installation/spec.md) with explicit `synod update`. No additional repository, release service, platform branch, background update scheduler or client-specific Go server is needed. This change specifies behavior only.
+The managed executable remains at the documented user path. Existing installations make no new network requests without opt-in. The client's plugin manager owns its installed package. The Synod updater owns the executable. No extra repository, per-client binary cache, platform branch, daemon or update service is required.

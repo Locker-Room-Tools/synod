@@ -1,51 +1,62 @@
 ## Context
 
-The [current plugins](../../../plugins/synod/README.md) register one stdio server and share a skill. The [installers](../../../docs/installation.md) select a native release, verify it and refuse to replace an existing user command. Their destination and latest-release policy make them unsuitable as unmodified MCP launch commands.
+The [plugins](../../../plugins/synod/README.md) currently rely on PATH. The [standalone installers](../../../docs/installation.md) already download and verify GitHub Releases. The managed updater preserves the previous executable and the offline collector retains one rollback copy. Reuse these mechanisms for all agents.
 
 ## Goals / Non-Goals
 
-Provide one installation experience per client on macOS, Linux and Windows, with automatic architecture selection. Preserve direct CLI and MCP use without a marketplace. Keep release publication, package distribution and server startup independently testable.
-
-This change does not add provider discovery, write a user's TOML, change the missing-file behavior, register a second MCP server, patch personal instructions or add a new client. Guided catalog creation can be specified separately. The existing [startup and reload contract](../../specs/role-catalog/spec.md) still applies.
+Provide one binary per user, support updates without a plugin and let the two clients adopt integration releases at different times. Preserve direct MCP use, catalog validation, explicit reloads and the lead's authority over delegation. This change does not add a package registry, patch user instructions, create role preferences or install another client.
 
 ## Decisions
 
-### One release source, two update policies
+### Two version numbers serve different purposes
 
-| Installation | Who selects the version | When it changes | Storage |
-| --- | --- | --- | --- |
-| Standalone CLI or direct MCP | Installer, then explicit `synod update` | On request, effective at the next process start | Existing managed user executable and backups |
-| Codex or Claude Code plugin | Release pin shipped with the installed plugin | At the first MCP start after the client adopts a changed pin | Client-specific plugin data, keyed by version and target |
+| Example | Owner | Meaning |
+| --- | --- | --- |
+| Plugin `0.1.1` | Integration release workflow | Same package version in both manifests. Changes when the delivered integration changes. |
+| Minimum Synod `v0.0.2` | Integration maintainers | Oldest published server compatible with this package. This is a lower bound. |
+| Installed Synod `v0.0.4` | Managed updater | Actual shared executable. A newer compatible build stays installed. |
 
-GitHub Releases is the distribution channel in both cases. Share the asset naming convention, checksums and test vectors. Reuse shell routines where they can be packaged without reaching outside the installed plugin. Keep plugin caches outside the standalone GC scope. An old plugin must never downgrade the user's CLI. A marketplace refresh is a client action, with no assumed refresh interval. A standalone user can update without either agent installed.
+These numbers are illustrative. Store the minimum once in the package in a form both shells can read. Compare numeric version components. Changes to the skill, launchers, MCP definitions, assets or compatibility floor require a plugin version bump. A binary-only release can leave both plugin manifests unchanged. Preserve the MCP and CLI behavior required by supported older plugins when releasing a new binary. A breaking server change needs a separate migration plan before promotion.
 
-### Publish before referencing a release
+### CI prepares the version and clients adopt it
 
-Keep the existing catalogs and `plugins/synod` in this repository. Use a single package across architectures. Continue manual publication from the tested release branch. Build the pin from the verified release tag and its six SHA-256 entries. A tag file and the existing checksum format are sufficient for both shells without a JSON parser. Keep binary and plugin versions separate so skill-only releases reuse a pin.
+Keep the catalogs and `plugins/synod` in the Synod repository. Use a single protected marketplace source on `main` for stable installs. Document explicit source selection so the development branch never serves as the stable feed.
 
-Generate a candidate pin as a workflow artifact. After successful publication, ship the pin and bumped client manifests together through a reviewed change to the marketplace source. The previous pin stays usable while that review is pending. This avoids embedding the hash of a build inside its own source commit. Never edit an existing release or bypass branch protection. Test that the documented marketplace ref actually delivers the new package. If publication fails, keep serving the previous pin.
+1. Prepare an integration change on a feature branch. A version preparation job computes the next patch from the last released plugin by default or accepts an explicit higher stable version. It renders both manifests and emits a reviewable patch. Repeating the job for the same inputs produces the same files.
+2. Apply the patch to the integration PR. Read-only CI compares the proposed package with its base, rejects version drift and validates the minimum against published stable releases for all six targets. Check launch and compatibility with local fixtures. Never grant release credentials to PR jobs.
+3. Promote through reviewed branches to `main`. A plugin-only promotion requires no Go tag, binary publication or update to the standalone command. When a plugin needs a new binary, publish that binary through the existing manual release first. Promote the higher minimum in a follow-up change.
+4. The client fetches the new package on its own refresh schedule or explicit user refresh. Test the documented refresh and reconnect steps for each client. CI cannot update a local plugin cache. Roll back a faulty package by publishing the known-good contents with a higher plugin version. Never downgrade a shared binary to match an older plugin.
 
-### Launch from the installed package
+### One shared executable
 
-Use a POSIX `sh` entry point on macOS and Linux and PowerShell on Windows. First test an extensionless POSIX launcher beside a `.cmd` shim that invokes the packaged `.ps1`. Treat extension resolution as a hypothesis. Exercise both clients on native Windows before settling on an entry point. If one host cannot resolve it, use a supported host-specific entry point and repeat the same test. Preserve the single user-facing plugin and automatic target selection.
+Resolve the documented absolute user path, including `.exe` on Windows. Do not select a workspace binary or an unrelated PATH entry. A missing installation triggers the packaged equivalent of the existing verified installer. Reuse installer logic through packaging and test against the same fixtures. Stage in the destination filesystem, reject links and reparse points, verify the matching SHA-256 entry and never overwrite a concurrent winner. Reopen and verify the winning installation. Treat unknown or unmanaged existing destinations as collisions before executing them. Define positive ownership evidence for existing installations during implementation and document manual migration for ambiguous legacy files.
 
-Resolve scripts and metadata from the installed plugin root and pass the client's persistent plugin data directory explicitly. Keep the two client manifests small. Never assume that the repository checkout, the workspace, a global Synod executable, Node.js or Go is available. Prefer built-in Windows PowerShell compatibility and test the actual supported version. Preserve raw MCP streams, including UTF-8 data, without PowerShell pipeline conversion. Allow for a bounded cold download in client startup timeouts.
+Use a POSIX shell entry point and a PowerShell entry point. Test an extensionless POSIX script beside a Windows command shim invoking the packaged PowerShell script. Verify actual resolution in both clients before committing to this layout. Keep paths relative to the installed package, use an absolute managed executable path, and preserve raw stdio including UTF-8 and shutdown. Avoid extra runtime dependencies.
 
-Read only the bundled, validated tag and asset hash. Construct the URL from a fixed HTTPS repository prefix and known target names. Match exactly one checksum, never source metadata as shell code, and verify cached bytes before execution. Use private staging in the same cache directory, reject links and Windows reparse points, verify before atomic publication, and recheck a concurrent winner. Send diagnostics to stderr. On failure, leave prior versions intact and report how to retry or revert the plugin. Never substitute a different build silently.
+Launch a compatible server immediately with `--compact`. If an existing installation is too old, report the exact minimum and explicit update command. Never bypass a user's disabled background updates or assume a running session can switch builds. Initial installation from an absent path is distinct from changing an existing executable.
 
-### Cache and instructions
+### Optional shared update check
 
-Separate client roots let two different pins coexist. Reclaim only identifiable, verified superseded entries in the launcher's own cache. Keep the current and previous usable version, skip busy or uncertain entries and retry later. Do not mix this with the standalone backup collector.
+The user can enable background checks in the default user catalog.
 
-Keep the trigger short in MCP `instructions` and the decoding procedure in the existing skill. Both explain that a catalog lookup grants no authority to delegate. No lifecycle hook is required for delivery. If configuration is missing, point users to the existing setup steps, with no invented model preferences.
+```toml
+[updates]
+enabled = true
+interval = "24h"
+```
+
+Omitted settings preserve explicit-only updates. The interval defaults to 24 hours and accepts positive Go durations. Validate settings with the rest of the catalog, exclude them from MCP responses and never change the TOML on disk. A process using a custom `--config` cannot authorize an installation-wide update. Settings changes affect check scheduling at the next start. Older binaries reject unknown keys, so document upgrading the executable before adding this section.
+
+After valid startup, a managed stable process may make one asynchronous attempt. Use the existing maintenance lock for a short atomic claim and persist the last attempt per installation outside the catalog. Check eligibility under lock, suppress simultaneous claims and bound retries after failures. Release the lock before network I/O. Bound the worker lifetime, handle interrupted claims and recheck the active executable under the existing activation lock before replacing it. Ensure offline cleanup cannot starve the update check. Manual `synod update` bypasses the interval and continues to use the same verified release and rollback path.
+
+A running process keeps serving its original version. A successful update is visible to the next process. If Windows blocks replacement, keep the current executable usable and provide retry guidance. No loop, external scheduler or network request per role lookup is required.
 
 ## Risks / Trade-offs
 
-- A new pin needs a network connection once. Report an unavailable release explicitly and document offline preparation.
-- The package is a trust boundary. A pinned digest checks downloaded bytes against the installed package. It does not authenticate a compromised package.
-- A successful script run does not prove the host can resolve it. Test client discovery, native process launch, timeouts, stdin closure and a real MCP exchange separately. Record any client trust or login gate as unverified.
-- A hosted runner tests its actual CPU. Use fixtures to cover the other architecture and label those results accurately.
+- A client with a stale plugin may encounter a newer server. Exercise the previous plugin with the candidate binary and the new plugin with its declared minimum.
+- Concurrent starts, slow networks and locked files must not block an already usable installation. Keep update output off MCP stdout.
+- A hosted runner tests its actual CPU. Distinguish target mapping fixtures, direct script runs and actual client launches. A trust or login prompt leaves that client check unverified.
 
 ## Migration Plan
 
-First prove launch resolution using fixtures. Then add verified acquisition, cache retention, server guidance and release metadata. Bootstrap the first pin from an already published compatible release. For existing manual registrations, document how to avoid duplicates without editing client settings automatically. Roll back by publishing a corrected plugin version that references a previously verified compatible pin. The standalone command and user catalog remain untouched.
+Complete the outstanding native installation check and archive `manage-installations` before applying this change's installation delta. Preserve explicit-only behavior by default. Verify an existing managed installation and a clean bootstrap before promoting the first plugin. Document duplicate registration removal, update opt-in, independent client refresh and how to uninstall either plugin while retaining the shared command and user catalog.
