@@ -21,7 +21,9 @@ Local Git fixture on macOS with Codex 0.177.4 and Claude Code 2.1.337, plugin 0.
 
 ## 4. Version and test the integration
 
-- [ ] 4.1 Add deterministic CI preparation of both manifest versions and a shared minimum. Test patch defaults, explicit versions, repeat generation, drift, reused versions and unpublished or incomplete minimum releases.
+- [x] 4.1 Add deterministic CI preparation of both manifest versions and a shared minimum. Test patch defaults, explicit versions, repeat generation, drift, reused versions and unpublished or incomplete minimum releases.
 - [ ] 4.2 Run isolated checks on Linux, macOS and native Windows. Exercise client discovery and installed MCP commands from paths with spaces, Unicode streams, stdin closure and a compact role lookup without Git Bash on Windows. Track trust-blocked tests separately.
 - [ ] 4.3 Exercise old plugin with new server, new plugin with minimum server, package-only upgrade, rollback and differing client refresh times. Verify binary-only changes need no plugin release. Preserve read-only PR permissions and manual binary publication.
 - [ ] 4.4 Document the stable marketplace source, independent version promotion and client refresh, first-run prerequisites, update consent, explicit update, duplicate registration migration and uninstall. Run strict OpenSpec validation, Go tests, installer fixtures, release checks and workflow linting.
+
+The [plugin version workflow check](https://github.com/Locker-Room-Tools/synod/actions/runs/49854106841) validated the published v0.0.2 minimum and generated a 0.1.2 patch from 0.1.1. The downloaded patch applied cleanly in an isolated checkout and matched local generation. It changed only the two manifests. No version was published.
