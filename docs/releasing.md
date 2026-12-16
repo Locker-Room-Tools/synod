@@ -32,11 +32,15 @@ With both plugin inputs empty, CI checks versions without generating a patch. PR
 
 ## Cut a binary release
 
-1. Create `release/vMAJOR.MINOR.PATCH` from the tested `dev` tree, for example `release/v0.0.2`. When the previous release was rebased, replay only the new commits onto `origin/main`. Verify that the resulting tree matches `dev`. Push and open a PR into `main`.
-2. After CI and security checks pass, use **Rebase and merge**. Fetch `origin/main` and compare the trees again. Rebase can change commit IDs. GitHub deletes merged branches in this repository. Recreate the release branch from the resulting main commit and keep it for version tracking. Stop if a different branch already occupies that name.
-3. In **Actions → Release → Run workflow**, select that release branch. The version comes from the branch name. The equivalent CLI command for this example is `gh workflow run release.yml --ref release/v0.0.2`. A push alone never starts publication.
+1. Create `release/vMAJOR.MINOR.PATCH` from the tested `dev` tree, for example `release/v0.1.0`. When the previous release was rebased, replay only the new commits onto `origin/main`. Verify that the resulting tree matches `dev`. Push and open a PR into `main`.
+2. After CI and security checks pass, use **Rebase and merge**. Compare the updated `origin/main` tree with the reviewed PR head. Rebase can change commit IDs. GitHub automatically deletes the temporary release branch after merge. Bring any release fixes back to `dev` through a PR.
+3. In **Actions → Release → Run workflow**, select `main` and enter the version as `vMAJOR.MINOR.PATCH`. A push or merge alone never starts publication. To publish the same version from the CLI, run
 
-The [manual workflow](../.github/workflows/release.yml) rejects existing tags and requires the selected commit to equal the tip of `main`. It reruns CI and builds binaries for macOS, Linux and Windows on arm64 and amd64. Only the publishing job has write permission. It rechecks `main`, creates the tag on the tested commit, uploads a draft, downloads the assets and compares them against the build before publishing.
+```sh
+gh workflow run release.yml --ref main -f version=v0.1.0
+```
+
+The [manual workflow](../.github/workflows/release.yml) accepts only the current tip of `main` and rejects invalid or existing tags. It reruns CI and builds binaries for macOS, Linux and Windows on arm64 and amd64. Only the publishing job has write permission. It rechecks `main`, creates the tag on the tested commit, uploads a draft, downloads the assets and compares them against the build before publishing.
 
 Check installation, `synod version`, `synod config path`, `synod update` and `synod cleanup` in isolated user profiles. Keep a test configuration in place across an upgrade and verify that the MCP client still reads it.
 
