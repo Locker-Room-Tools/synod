@@ -16,9 +16,12 @@ esac
 
 dir="${HOME:?}/.local/bin"
 target="$dir/synod"
-if [ -L "$HOME/.local" ] || [ -L "$dir" ]; then
-    fail "Synod installation directories must not be symbolic links."
-fi
+check_installation_directory() {
+    if [ -L "$HOME/.local" ] || [ -L "$dir" ]; then
+        fail "Synod installation directories must not be symbolic links."
+    fi
+}
+check_installation_directory
 
 checksum() {
     if command -v sha256sum >/dev/null 2>&1; then
@@ -63,7 +66,13 @@ install() (
     umask 077
     mkdir -p "$dir"
     stage=$(mktemp -d "$dir/.synod-install.XXXXXXXX")
-    trap 'rm -f "$stage/checksums.txt" "$stage/synod" "$stage/receipt"; rmdir "$stage"' EXIT
+    lock="$dir/.synod-maintenance.lock"
+    locked=0
+    trap '
+        if [ "$locked" = 1 ]; then rmdir "$lock"; fi
+        rm -f "$stage/checksums.txt" "$stage/synod" "$stage/receipt"
+        rmdir "$stage"
+    ' EXIT
     trap 'exit 1' HUP INT TERM
 
     asset="synod-$os-$arch"
@@ -79,15 +88,34 @@ install() (
     [ -s "$stage/synod" ] && [ "$actual  $asset" = "$expected" ] || fail "Invalid SHA-256 checksum for $asset."
 
     chmod 755 "$stage/synod"
-    receipt="$dir/.synod-installed-$actual"
-    : > "$stage/receipt"
-    if ! valid_receipt "$receipt"; then
-        [ ! -L "$receipt" ] && [ ! -d "$receipt" ] || fail "Unsafe installation receipt: $receipt"
-        ln "$stage/receipt" "$receipt" 2>/dev/null || valid_receipt "$receipt" || fail "Cannot record Synod installation."
+    check_installation_directory
+    remaining=3
+    until mkdir "$lock" 2>/dev/null; do
+        if [ "$remaining" -eq 0 ] || [ -L "$lock" ] || { [ -e "$lock" ] && [ ! -d "$lock" ]; }; then
+            fail "Cannot lock Synod installation at $lock. Retry after installation or maintenance finishes."
+        fi
+        remaining=$((remaining - 1))
+        sleep 1
+    done
+    locked=1
+
+    # A previous installer may have finished while this download was in flight.
+    if [ -e "$target" ] || [ -L "$target" ]; then
+        [ "${1:-}" = --launch ] && exit 0
+        fail "$target already exists. Use synod update for a managed installation."
     fi
-    # Another client may have finished its own verified download first.
-    if ! ln "$stage/synod" "$target" 2>/dev/null; then
-        [ "${1:-}" = --launch ] && [ -f "$target" ] || fail "Cannot install Synod at $target."
+
+    receipt="$dir/.synod-installed-$actual"
+    created_receipt=0
+    if ! valid_receipt "$receipt"; then
+        : > "$stage/receipt"
+        link "$stage/receipt" "$receipt" 2>/dev/null || fail "Cannot record Synod installation at $receipt."
+        created_receipt=1
+    fi
+    # The link utility never treats the destination as a directory.
+    if ! link "$stage/synod" "$target" 2>/dev/null; then
+        if [ "$created_receipt" = 1 ]; then rm -f "$receipt"; fi
+        fail "Cannot install Synod at $target."
     fi
 )
 
