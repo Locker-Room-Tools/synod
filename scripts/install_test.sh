@@ -80,6 +80,21 @@ reject "Cannot record Synod installation" sh "$installer"
 [ -z "$(ls -A "$HOME/unrelated")" ]
 [ ! -e "$target" ]
 unlink "$receipt"
+
+# A running Go maintenance job owns a directory. Another installer owns a file.
+lock="$HOME/.local/bin/.synod-maintenance.lock"
+printf '#!/bin/sh\nexit 0\n' > "$root/sleep"
+chmod +x "$root/sleep"
+mkdir "$lock"
+reject "Cannot lock Synod installation" sh "$installer"
+rmdir "$lock"
+printf 'busy' > "$lock"
+reject "Cannot lock Synod installation" sh "$installer"
+[ "$(cat "$lock")" = busy ]
+unlink "$lock"
+unlink "$root/sleep"
+[ ! -e "$target" ] && [ ! -e "$receipt" ] || exit 1
+
 printf 'corrupt' > "$HOME/payload"
 reject "Invalid SHA-256" sh "$installer"
 printf 'abc' > "$HOME/payload"
@@ -136,8 +151,11 @@ CLIENT=one "$plugin/launch" > "$root/one" &
 first=$!
 CLIENT=two "$plugin/launch" > "$root/two" &
 second=$!
-wait "$first"
-wait "$second"
+status=0
+wait "$first" || status=$?
+wait "$second" || status=$?
+[ "$status" -eq 0 ]
+[ ! -e "$lock" ]
 cmp "$root/one" "$root/two"
 [ "$(cat "$root/one")" = '{"fixture":true}' ]
 [ -f "$HOME/.local/bin/.synod-installed-${hash%% *}" ]
