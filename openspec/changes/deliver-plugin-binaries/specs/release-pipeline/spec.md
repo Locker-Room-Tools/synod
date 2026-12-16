@@ -1,19 +1,31 @@
 ## ADDED Requirements
 
-### Requirement: Verified plugin release metadata
+### Requirement: Independent integration versioning
 
-The release pipeline SHALL generate a candidate plugin pin from the tested tag and validated SHA-256 entries for all six release binaries. The marketplace SHALL advertise a changed pin only after successful release publication and verification against the published assets. A pin change SHALL advance both client package versions together through the protected review flow. The pipeline SHALL preserve manual dispatch and existing release permissions.
+CI SHALL prepare one monotonically increasing stable plugin version for both client manifests, independent of the Synod binary version. The package SHALL declare one minimum compatible published Synod release. Read-only checks SHALL reject inconsistent manifests, unversioned package changes and an unavailable minimum. Promotion SHALL follow the protected Git review flow in the Synod repository. Binary releases SHALL retain their manual dispatch and existing permissions.
 
-#### Scenario: Promote a published release
+#### Scenario: Skill-only release
 
-- **WHEN** publication succeeds and each target matches the candidate manifest
-- **THEN** maintainers can promote the exact tag and six digests together with the plugin manifests in the Synod repository
-- **AND** the marketplace requires neither committed native binaries nor per-platform branches
+- **WHEN** a skill changes and CI prepares a patch release
+- **THEN** the generated patch advances both manifests to the same next patch version and retains the compatible minimum
+- **AND** rerunning preparation with the same inputs produces the same patch
+- **AND** the reviewed package can reach the stable marketplace without a Go tag or binary release
 
-#### Scenario: Publication failure or mismatch
+#### Scenario: Invalid promotion
 
-- **WHEN** a release is still a draft, an asset is missing or its published digest differs
-- **THEN** promotion fails and the marketplace continues referencing the previous verified release
+- **WHEN** the versions differ, the changed package reuses or lowers the released version, or the minimum refers to a draft or incomplete release
+- **THEN** the check fails before promotion and the previous marketplace package remains available
+
+#### Scenario: Binary-only release
+
+- **WHEN** a compatible standalone fix ships with unchanged integration files
+- **THEN** neither client manifest requires a version bump and the existing plugin continues working with the updated executable
+
+#### Scenario: Client adoption and rollback
+
+- **WHEN** one client refreshes after a new package reaches the stable marketplace
+- **THEN** that client can load the new version without changing the other client's package or shared executable
+- **AND** a corrective package can restore earlier integration behavior with a higher version
 
 ### Requirement: Cross-platform plugin checks
 

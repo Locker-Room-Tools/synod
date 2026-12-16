@@ -1,93 +1,57 @@
+# Plugin delivery
+
+## Purpose
+
+Let Codex and Claude Code install and launch one verified Synod executable that also works for direct MCP clients. Allow each client to refresh its integration independently while preserving the shared installation and the user's catalog.
+
 ## ADDED Requirements
 
-### Requirement: Installation from the Synod repository
+### Requirement: Native plugin bootstrap
 
-Codex and Claude Code SHALL each install Synod from the existing repository as one plugin containing a delegation skill, one stdio MCP definition, release metadata and launch scripts. Installation SHALL require no platform choice, separate Synod installation, shell profile edit, lifecycle hook or manual MCP registration.
+Codex and Claude Code SHALL install their integrations from the Synod repository. Each package SHALL expose the shared delegation skill and one stdio MCP definition. POSIX shell and PowerShell launchers SHALL select the native release for macOS, Linux or Windows on amd64 or arm64 without manual platform selection, global PATH changes, lifecycle hooks or edits to user instructions.
 
-#### Scenario: Clean client profile
+#### Scenario: Clean installation
 
-- **GIVEN** a supported client, its documented shell prerequisites and a valid user catalog
-- **WHEN** the user installs the plugin and connects from an unrelated project without Synod on PATH
-- **THEN** the client discovers the skill and one server that answers `synod_roles` using compact mode
-- **AND** no project settings, personal instructions or catalog files are changed
+- **GIVEN** a valid catalog and no managed executable
+- **WHEN** either client launches its installed plugin from an unrelated directory
+- **THEN** the launcher installs one verified stable release at the documented per-user path and starts it with `--compact`
+- **AND** a directly registered client can run the same executable without the plugin
 
-#### Scenario: Missing configuration
+#### Scenario: Concurrent first use
 
-- **WHEN** the pinned server starts without the selected catalog
-- **THEN** the existing startup diagnostic identifies the missing file
-- **AND** the launcher neither invents preferences nor repeats the download to repair a configuration error
+- **WHEN** both clients attempt installation at once
+- **THEN** only a complete verified installation becomes active and a losing installer rechecks the winner before use
+- **AND** no partial file is executed and the user catalog remains unchanged
 
-### Requirement: Native target resolution
+#### Scenario: Unsafe or failed bootstrap
 
-The launcher SHALL use POSIX shell on macOS and Linux and PowerShell on native Windows. It SHALL automatically map the host to the release asset `synod-{darwin,linux,windows}-{amd64,arm64}` with the `.exe` suffix only on Windows. Commands SHALL resolve within the installed package independently of the working directory.
+- **WHEN** the destination is unmanaged, linked or a reparse point, the target is unsupported, or download or verification fails
+- **THEN** the launcher exits nonzero with actionable stderr, empty stdout and no replacement of existing files
 
 #### Scenario: Native Windows launch
 
-- **GIVEN** an amd64 Windows host with a plugin path containing spaces and no Git Bash on PATH
-- **WHEN** the client starts its installed MCP command
-- **THEN** PowerShell selects `synod-windows-amd64.exe` and passes the MCP streams without text conversion
+- **GIVEN** an installed plugin in a path containing spaces on Windows without Git Bash
+- **WHEN** the client launches its installed command
+- **THEN** PowerShell resolves the correct native executable and MCP streams preserve UTF-8 data and stdin closure
 
-#### Scenario: POSIX launch
+### Requirement: Shared binary compatibility
 
-- **WHEN** the launcher runs on Apple silicon or a Linux aarch64 host
-- **THEN** it selects `synod-darwin-arm64` or `synod-linux-arm64` respectively
+Each package SHALL declare a minimum stable Synod version. Launchers SHALL use the same compatible managed installation as standalone users. Launchers SHALL NOT check for the latest release on a compatible start, pin or downgrade an existing binary, or silently update an incompatible installation. Only MCP traffic SHALL reach stdout.
 
-#### Scenario: Unknown system or architecture
+#### Scenario: Different package versions
 
-- **WHEN** the platform cannot be mapped to a supported asset
-- **THEN** the launcher exits nonzero before network access or execution with a diagnostic on stderr and empty stdout
+- **GIVEN** two different client package versions and an installed Synod newer than both minimums
+- **WHEN** each launcher starts offline
+- **THEN** both launch the existing executable without downloading or installing another copy
+- **AND** refreshing or removing one plugin leaves the other client, the managed executable, backups and TOML intact
 
-### Requirement: Verified acquisition before MCP startup
+#### Scenario: Minimum is unmet
 
-The launcher SHALL use one exact stable release tag and one SHA-256 per supported asset from the installed plugin. It SHALL verify cached executables before use. On a miss it SHALL download only the matching executable over HTTPS from the pinned Synod release, verify it in private staging and publish it atomically. It SHALL reject unsafe paths and ambiguous or invalid pins. Only MCP traffic SHALL reach stdout.
+- **WHEN** the installed version is below the package minimum
+- **THEN** startup fails with the required version and an explicit `synod update` recovery step on stderr
+- **AND** the launcher does not start an incompatible MCP server or change the installation
 
-#### Scenario: First start and offline reuse
+#### Scenario: Missing configuration
 
-- **WHEN** a client starts with an empty cache and a valid release
-- **THEN** it downloads and verifies only its own target and starts that executable with `--compact`
-- **AND** a later start with a verified cache succeeds with networking disabled, without querying the latest release
-
-#### Scenario: Corruption or failed download
-
-- **GIVEN** a missing or modified cached binary
-- **WHEN** verification, download or activation fails, including a timeout or interrupted transfer
-- **THEN** startup fails with an actionable diagnostic on stderr and no protocol output
-- **AND** no unverified file or alternate version runs and previously verified versions remain intact
-
-#### Scenario: Unsafe input
-
-- **WHEN** a pin contains a malformed tag, missing or duplicate digest, or a cache destination traverses a symlink or reparse point
-- **THEN** the launcher rejects it before executing a binary or writing through that path
-
-#### Scenario: Concurrent launches
-
-- **WHEN** two sessions populate the same cache entry simultaneously
-- **THEN** each successful launch observes a complete verified executable
-- **AND** neither executes partial data or removes the other session's working file
-
-### Requirement: Independent update and cleanup policies
-
-The installed plugin SHALL select the binary version at MCP process start. Its launcher SHALL never ask for the latest version, invoke `synod update`, replace a standalone installation or interrupt a running server. Plugin cleanup SHALL be offline, best-effort and limited to verified older entries owned by that client. It SHALL preserve the selected and previous usable versions and skip locked, active, unrelated or modified entries.
-
-#### Scenario: Changed or unchanged pin
-
-- **WHEN** the client adopts a plugin update that changes the binary pin
-- **THEN** its next MCP process selects the newly pinned release while existing sessions continue unchanged
-- **AND** a skill-only update retaining that pin reuses a verified cached copy offline
-
-#### Scenario: Different client versions
-
-- **GIVEN** Codex and Claude Code have different pins and the same user has a standalone installation
-- **WHEN** either plugin upgrades, rolls back or cleans its cache
-- **THEN** the other client's offline start, standalone executable, backups and TOML remain intact
-
-#### Scenario: Standalone update without a plugin
-
-- **GIVEN** a managed standalone installation and no installed plugins
-- **WHEN** the user explicitly runs `synod update` and restarts a directly registered server
-- **THEN** the existing verified standalone update flow works without a marketplace, plugin cache or agent client
-
-#### Scenario: Busy cache
-
-- **WHEN** a cleanup candidate is locked or its ownership is uncertain
-- **THEN** the current launch proceeds and leaves that candidate untouched
+- **WHEN** a compatible server starts without its selected catalog
+- **THEN** the existing missing-file diagnostic is preserved and the launcher neither invents preferences nor reinstalls the binary
