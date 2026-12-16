@@ -4,7 +4,6 @@ import (
 	"archive/zip"
 	"encoding/json"
 	"fmt"
-	"maps"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -32,7 +31,12 @@ func TestPluginCompatibility(t *testing.T) {
 		previous := filepath.Join(archiveCompatibilityRelease(t, previousPluginTag, pluginSource), pluginSource)
 		root := t.TempDir()
 		home := buildCompatibilityServer(t, ".", root, candidate)
-		baseline := snapshotTree(t, home)
+		// PowerShell may initialize its own profile directories under USERPROFILE.
+		// Track everything Synod manages, including receipts and rollback copies.
+		baseline := map[string]map[string]string{}
+		for _, path := range []string{filepath.Join(home, ".local", "bin"), filepath.Join(home, ".config", "synod")} {
+			baseline[path] = snapshotTree(t, path)
+		}
 		packages := make([]installedPluginFixture, len(clients))
 		for i, client := range clients {
 			packages[i] = installCompatibilityPlugin(t, previous, root, client, "")
@@ -46,8 +50,17 @@ func TestPluginCompatibility(t *testing.T) {
 					})
 				}
 			})
-			if !maps.Equal(snapshotTree(t, home), baseline) {
-				t.Fatalf("shared installation or catalog changed after %s", phase)
+			for dir, before := range baseline {
+				after := snapshotTree(t, dir)
+				for path, entry := range before {
+					if got, ok := after[path]; !ok || got != entry {
+						t.Errorf("%s changed or disappeared after %s", filepath.Join(dir, path), phase)
+					}
+					delete(after, path)
+				}
+				for path := range after {
+					t.Errorf("%s was created after %s", filepath.Join(dir, path), phase)
+				}
 			}
 		}
 
