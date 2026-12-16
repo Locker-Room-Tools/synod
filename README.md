@@ -33,12 +33,27 @@ mkdir -p "$(dirname "$config")"
 cp -n synod.example.toml "$config"
 ```
 
-Replace the placeholder models in `~/.config/synod/synod.toml` with identifiers your client can use. Register the server in your preferred client.
+Replace the placeholder models in `~/.config/synod/synod.toml` with identifiers your client can use. Choose **one** connection method per client.
+
+### Local plugins
+
+The [Synod plugin](plugins/synod/README.md) includes the MCP connection and a skill for choosing roles and fallbacks. Keep the extracted directory and make sure your client can find the installed `synod` on its `PATH`. From the extracted root, run the commands for your client.
+
+| Client | Register the local marketplace | Install |
+| --- | --- | --- |
+| Codex | `codex plugin marketplace add "$PWD"` | `codex plugin add synod@synod-local` |
+| Claude Code | `claude plugin marketplace add "$PWD"` | `claude plugin install synod@synod-local` |
+
+### Direct MCP connection
+
+Use the full executable path if you only need the tool or your client cannot find `synod` on its `PATH`.
 
 | Client | Command |
 | --- | --- |
 | Codex | `codex mcp add synod -- "$bin"` |
 | Claude Code | `claude mcp add --scope user --transport stdio synod -- "$bin"` |
+
+### Check the connection
 
 Start a fresh session and try this prompt.
 
