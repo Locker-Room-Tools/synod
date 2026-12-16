@@ -3,7 +3,6 @@ package main
 import (
 	"crypto/rand"
 	"crypto/sha256"
-	"encoding/json"
 	"errors"
 	"fmt"
 	"io"
@@ -24,10 +23,11 @@ var errForeignMarker = errors.New("is not a Synod reload marker")
 type reloadMarker [digestOffset + sha256.Size]byte
 
 type catalogCache struct {
-	mu     sync.Mutex
-	path   string
-	text   string
-	marker *reloadMarker
+	mu      sync.Mutex
+	path    string
+	text    string
+	marker  *reloadMarker
+	compact bool
 }
 
 func (cache *catalogCache) snapshot() (string, error) {
@@ -42,7 +42,7 @@ func (cache *catalogCache) snapshot() (string, error) {
 		return cache.text, nil
 	}
 
-	text, err := loadSnapshot(cache.path, marker)
+	text, err := loadSnapshot(cache.path, marker, cache.compact)
 	if err != nil {
 		return "", err
 	}
@@ -51,7 +51,7 @@ func (cache *catalogCache) snapshot() (string, error) {
 	return text, nil
 }
 
-func loadSnapshot(path string, marker *reloadMarker) (string, error) {
+func loadSnapshot(path string, marker *reloadMarker, compact bool) (string, error) {
 	data, err := readConfig(path)
 	if err != nil {
 		return "", err
@@ -63,7 +63,7 @@ func loadSnapshot(path string, marker *reloadMarker) (string, error) {
 	if err != nil {
 		return "", err
 	}
-	payload, err := json.Marshal(catalog)
+	payload, err := encodeCatalog(catalog, compact)
 	if err != nil {
 		return "", fmt.Errorf("encode catalog: %w", err)
 	}
