@@ -1,23 +1,23 @@
-## 1. Prove native launch before implementing downloads
+## 1. Establish the installation baseline
 
-- [ ] 1.1 Install both package variants from a local Git fixture into isolated client profiles. Check one server and one skill from outside the checkout with no global Synod on PATH.
-- [ ] 1.2 Exercise the POSIX and PowerShell entries on the existing GitHub Actions matrix. On native Windows test extension resolution, paths with spaces, Unicode and stdin closure without Git Bash. Record supported client and shell versions. Resolve any host-specific command issue before shipping.
-- [ ] 1.3 Run actual client discovery and MCP initialization where supported without model calls or credentials. Require separate evidence for any client blocked by login or trust. Never relax trust settings to make CI pass.
+- [ ] 1.1 Complete the remaining Linux and Windows cycle in `manage-installations` and archive that change before applying the installation delta here.
+- [ ] 1.2 Test the existing managed path, backup lock and active executable checks. Define ownership detection and a documented safe path for ambiguous legacy installations.
 
-## 2. Acquire one verified release
+## 2. Bootstrap the shared executable
 
-- [ ] 2.1 Define a shell-readable pin and common fixtures for all six asset names, unsupported hosts, invalid tags, duplicate or missing hashes and architecture aliases.
-- [ ] 2.2 Implement package-relative launchers and client-specific versioned caches. Verify local bytes, stage bounded HTTPS downloads, validate SHA-256, publish atomically and start the pinned server with `--compact`. Keep diagnostics off stdout.
-- [ ] 2.3 Test corrupt or interrupted transfers, offline misses, concurrent starts, link and reparse-point collisions, failed activation and offline hits. Verify a real initialize, tool listing and role lookup on each native runner.
-- [ ] 2.4 Test a changed binary, a skill-only update, rollback and safe offline cleanup with different client pins, locked files and unrelated entries. Recheck standalone update, cleanup and catalog preservation without any plugins.
+- [ ] 2.1 Package POSIX shell and PowerShell launchers. Reuse verified installer behavior and test all six target mappings, unsupported targets, interrupted transfers, concurrent first use and unsafe destinations.
+- [ ] 2.2 Resolve the absolute managed path, compare numeric versions against one minimum, preserve newer installs and report explicit upgrade steps for incompatible versions.
+- [ ] 2.3 Install both packages from a local Git fixture. Verify compatible offline startup, missing configuration, direct MCP reuse and removal without changing the shared executable or user data.
 
-## 3. Guide the lead
+## 3. Add optional background updates
 
-- [ ] 3.1 Return concise MCP initialization instructions, align the shared skill and test both response modes, explicit choices, inspection-only requests and refresh guidance. Preserve missing-file diagnostics and never edit user instructions.
+- [ ] 3.1 Validate update options and test defaults, invalid intervals, reloads, custom paths and unchanged role data. Add initialization guidance and align the shared skill in both response modes.
+- [ ] 3.2 Implement one nonblocking due check per installation using persistent attempt state, bounded I/O and coordination with the existing updater and offline GC. Test simultaneous processes, stale state, cancellation and repeated starts with a controlled clock.
+- [ ] 3.3 Test opt-out, manual override without plugins, corrupt releases, downgrade attempts, Windows locks, recovery and rollback retention. Verify current sessions stay connected and the next launch sees the activated build.
 
-## 4. Deliver and verify the plugin update
+## 4. Version and test the integration
 
-- [ ] 4.1 Generate candidate pin metadata alongside the existing manual release process. Test prevention of promotion for drafts, failed publication, missing assets and digest mismatches. Keep PR checks read-only.
-- [ ] 4.2 Document and exercise the reviewed pin and package version update with a local marketplace fixture. Prove the documented source delivers a new pin only after the referenced release is available.
-- [ ] 4.3 Document install, first-run prerequisites, network access, cold start timeout, client refresh, offline restart, rollback, migration from direct MCP and removal for each client. Include independent standalone `synod update` instructions.
-- [ ] 4.4 Run `openspec validate --all --strict`, existing installer and release tests, Go tests and workflow linting. Record the platform and client evidence, including unverified checks.
+- [ ] 4.1 Add deterministic CI preparation of both manifest versions and a shared minimum. Test patch defaults, explicit versions, repeat generation, drift, reused versions and unpublished or incomplete minimum releases.
+- [ ] 4.2 Run isolated checks on Linux, macOS and native Windows. Exercise client discovery and installed MCP commands from paths with spaces, Unicode streams, stdin closure and a compact role lookup without Git Bash on Windows. Track trust-blocked tests separately.
+- [ ] 4.3 Exercise old plugin with new server, new plugin with minimum server, package-only upgrade, rollback and differing client refresh times. Verify binary-only changes need no plugin release. Preserve read-only PR permissions and manual binary publication.
+- [ ] 4.4 Document the stable marketplace source, independent version promotion and client refresh, first-run prerequisites, update consent, explicit update, duplicate registration migration and uninstall. Run strict OpenSpec validation, Go tests, installer fixtures, release checks and workflow linting.
