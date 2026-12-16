@@ -1,0 +1,8 @@
+[roles.review]
+preferences = [{ model = "local/reviewer" }]
+
+[roles.analysis]
+preferences = []
+
+[roles.testing]
+preferences = []

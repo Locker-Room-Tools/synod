@@ -1,0 +1,2 @@
+[roles.review]
+preferences = [{ model = "local/a" }, { model = "local/b" }, { model = "local/a" }]

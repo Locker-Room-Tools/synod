@@ -1,0 +1,23 @@
+[roles.analysis]
+description = "Analyze requirements and trade-offs."
+preferences = [{ model = "team/a", effort = "high" }, { model = "team/a" }, { model = "team/a", effort = "low" }, { model = "team/a", effort = "high" }]
+
+[roles.architecture]
+description = "Evaluate component boundaries and design options."
+preferences = [{ model = "team/a", effort = "high" }, { model = "team/a", effort = "low" }, { model = "team/a" }, { model = "team/a", effort = "high" }]
+
+[roles.implementation]
+description = "Implement a scoped change."
+preferences = [{ model = "team/a", effort = "high" }, { model = "team/a" }, { model = "team/a", effort = "low" }, { model = "team/a", effort = "high" }]
+
+[roles.research]
+description = "Find relevant references and check assumptions."
+preferences = [{ model = "team/a", effort = "high" }, { model = "team/a", effort = "low" }, { model = "team/a" }, { model = "team/a", effort = "high" }]
+
+[roles.review]
+description = "Independently review changes for regressions."
+preferences = [{ model = "team/a", effort = "high" }, { model = "team/a" }, { model = "team/a", effort = "low" }, { model = "team/a", effort = "high" }]
+
+[roles.testing]
+description = "Verify behavior and exercise edge cases."
+preferences = [{ model = "team/a", effort = "high" }, { model = "team/a", effort = "low" }, { model = "team/a" }, { model = "team/a", effort = "high" }]
