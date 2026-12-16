@@ -13,6 +13,8 @@ import threading
 import time
 from collections.abc import Iterator
 from contextlib import contextmanager
+from functools import partial
+from http.server import HTTPServer, SimpleHTTPRequestHandler
 from pathlib import Path
 from typing import Any
 
@@ -174,13 +176,13 @@ def probe_codex(cwd: Path, env: dict[str, str], version: str) -> None:
         init = rpc.request("initialize", {"clientInfo": CLIENT})
         check(Path(init["codexHome"]).resolve() == Path(env["CODEX_HOME"]).resolve(), "Codex used another home")
         rpc.send({"method": "initialized"})
-        servers = rpc.request("mcpServerStatus/list", {"serverName": "synod"})["data"]
+        thread = rpc.request("thread/start", {"cwd": str(cwd), "ephemeral": True})["thread"]
+        servers = rpc.request("mcpServerStatus/list", {"serverName": "synod", "threadId": thread["id"]})["data"]
         check(any(server.get("pluginId") == PLUGIN and (server.get("serverInfo") or {}).get("version") == version
                   and "synod_roles" in server["tools"] for server in servers), f"Codex did not start Synod: {servers}")
         skills = rpc.request("skills/list", {"cwds": [str(cwd)]})["data"]
         check(any(skill.get("pluginId") == PLUGIN and skill["enabled"] and skill["name"] == "synod:delegate"
                   for entry in skills for skill in entry["skills"]), "Codex did not discover the delegation skill")
-        thread = rpc.request("thread/start", {"cwd": str(cwd), "ephemeral": True})["thread"]
         check_roles(rpc.request("mcpServer/tool/call", {
             "threadId": thread["id"], "server": "synod", "tool": "synod_roles", "arguments": {},
         }))
@@ -193,16 +195,38 @@ def probe_claude(cwd: Path, env: dict[str, str]) -> None:
     except subprocess.CalledProcessError as error:
         output = f"{error.stdout}{error.stderr}".lower()
         if any(message in output for message in ("not logged in", "please run /login", "login required")):
-            print("Claude client: installed. UNVERIFIED discovery and launch (login required)")
+            print("::notice::Claude client: installed. UNVERIFIED discovery and launch (login required)")
             return
         raise
     entry = next((line for line in result.splitlines() if "plugin:synod:synod:" in line), "")
     if "not trusted" in entry.lower():
-        print("Claude client: installed and MCP server discovered. UNVERIFIED client launch (folder not trusted)")
+        print("::notice::Claude client: installed and MCP server discovered. UNVERIFIED client launch (folder not trusted)")
     elif entry.rpartition(" - ")[2].strip().lower() in ("connected", "✓ connected"):
         print("Claude client: installed, MCP server discovered and connected")
     else:
         raise RuntimeError(f"Claude MCP discovery failed: {result}")
+
+
+@contextmanager
+def local_release(package: Path, release: Path) -> Iterator[None]:
+    # Only redirect the installer inside this disposable client cache.
+    script = package / ("install.ps1" if WINDOWS else "install.sh")
+    original = script.read_bytes()
+    source = b"https://github.com/Locker-Room-Tools/synod/releases/latest/download"
+    check(original.count(source) == 1, f"Unexpected download URL in {script}")
+    handler = partial(SimpleHTTPRequestHandler, directory=str(release))
+    with HTTPServer(("127.0.0.1", 0), handler) as server:
+        url = f"http://127.0.0.1:{server.server_port}".encode()
+        fixture = original.replace(source, url).replace(b"--proto '=https'", b"--proto '=http'")
+        thread = threading.Thread(target=server.serve_forever, daemon=True)
+        thread.start()
+        try:
+            script.write_bytes(fixture)
+            yield
+        finally:
+            server.shutdown()
+            thread.join()
+            script.write_bytes(original)
 
 
 def main() -> None:
@@ -217,24 +241,36 @@ def main() -> None:
         catalog.parent.mkdir(parents=True)
         catalog.write_text(CATALOG, encoding="utf-8", newline="\n")
         binary = home / ".local/bin" / ("synod.exe" if WINDOWS else "synod")
-        binary.parent.mkdir(parents=True)
-        run(["go", "build", "-ldflags", f"-X main.version={version}", "-o", str(binary), "."], ROOT, timeout=300)
-        digest = hashlib.sha256(binary.read_bytes()).hexdigest()
-        (binary.parent / f".synod-installed-{digest}").touch()
+        release = root / "release"
+        release.mkdir()
+        goos, arch = run(["go", "env", "GOOS", "GOARCH"], ROOT).split()
+        asset = release / f"synod-{goos}-{arch}{binary.suffix}"
+        run(["go", "build", "-ldflags", f"-X main.version={version}", "-o", str(asset), "."], ROOT, timeout=300)
+        digest = hashlib.sha256(asset.read_bytes()).hexdigest()
+        receipt = binary.parent / f".synod-installed-{digest}"
+        (release / "checksums.txt").write_text(f"{digest}  {asset.name}\n", encoding="ascii", newline="\n")
 
         installed = install_clients(root / "local marketplace", cwd, env)
-        probe_codex(cwd, env, version)
-        probe_claude(cwd, env)
         launcher_env = {**env, "PATH": str(Path(env["SYSTEMROOT"]) / "System32")} if WINDOWS else env
         for client, package in installed.items():
+            check(package.resolve().is_relative_to(root), f"Unexpected cache location: {package}")
             command, launch_cwd = manifest_command(client, package, cwd)
-            for _ in range(2):
-                probe_mcp(command, launch_cwd, launcher_env, version)
-            print(f"{client} installed command: Unicode compact MCP lookup and stdin shutdown on two offline starts")
+            binary.unlink(missing_ok=True)
+            receipt.unlink(missing_ok=True)
+            with local_release(package, release):
+                probe_mcp(command, launch_cwd, {**launcher_env, "NO_PROXY": "127.0.0.1"}, version)
+            check(receipt.read_bytes() == b"" and hashlib.sha256(binary.read_bytes()).hexdigest() == digest,
+                  f"{client} failed to install the verified fixture")
+            probe_mcp(command, launch_cwd, launcher_env, version)
+            print(f"{client} installed command: cold install, offline restart, Unicode roles and stdin shutdown")
+
+        probe_claude(cwd, env)
+        probe_codex(cwd, env, version)
 
 
 if __name__ == "__main__":
     try:
+        sys.stdout.reconfigure(line_buffering=True)
         main()
     except subprocess.CalledProcessError as error:
         sys.exit(f"{error}\n{error.stdout}{error.stderr}")
