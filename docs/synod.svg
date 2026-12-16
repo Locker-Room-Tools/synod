@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" role="img" aria-labelledby="title">
+  <title id="title">Synod</title>
+  <rect x="2" y="2" width="124" height="124" rx="32" fill="#101d32"/>
+  <g fill="none" stroke-width="12" stroke-linecap="round">
+    <path d="M92 29H52a18 18 0 0 0 0 36h24" stroke="#55e4c4"/>
+    <path d="M36 99h40a18 18 0 0 0 0-36H52" stroke="#7ea8ff"/>
+  </g>
+  <g stroke="#101d32" stroke-width="5">
+    <circle cx="92" cy="29" r="11" fill="#55e4c4"/>
+    <circle cx="36" cy="99" r="11" fill="#7ea8ff"/>
+    <circle cx="64" cy="64" r="11" fill="#ffd47a"/>
+  </g>
+</svg>
