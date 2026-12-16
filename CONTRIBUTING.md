@@ -17,9 +17,18 @@ go run golang.org/x/vuln/cmd/govulncheck@v1.11.0 ./...
 
 The path command prints the absolute sample path. To try the MCP server with a client, launch `./synod --config ./synod.example.toml` over stdio. The server waits for a client to initialize it. The process tests perform this handshake automatically.
 
+## Check plugin delivery
+
+Use a checkout with the release tags and run `go test -run TestPluginCompatibility -v .`. CI sets `SYNOD_REQUIRE_RELEASE_FIXTURES=1` so missing historical sources fail the test. A shallow clone without the tags skips those cases locally. Run `python3 scripts/plugin_version_test.py` for the manifest and minimum release checks.
+
+With the native Codex and Claude Code clients from [CI](.github/workflows/ci.yml) on PATH, run `python3 scripts/client_smoke.py` (`python` on Windows). The script uses temporary profiles and a local marketplace. It redirects the installer in each disposable cache to a loopback release fixture for the first start, then restores the original installer for the offline check.
+
+The command probes and client discovery results are separate. A trust or login notice leaves the corresponding client launch unverified. Keep that distinction in the PR and leave the user's trust settings alone.
+
 ## Prepare a pull request
 
-- Keep the change focused. Explain the behavior, include a regression test for fixes and update user-facing examples when commands change.
+- Keep each PR small enough to review independently. For dependent changes, get feedback on each step before starting the next.
+- Explain the behavior, include a regression test for fixes and update user-facing examples when commands change.
 - Run `gofmt` on changed Go files. Check that `gofmt -l .` prints nothing.
 - For installer changes run `sh scripts/install_test.sh` on POSIX or `./scripts/install_test.ps1` in PowerShell 7 on Windows. For release changes run `bash scripts/release_test.sh` and `actionlint`.
 - For contract changes update the relevant [OpenSpec change](openspec/changes) and run `openspec validate --all --strict`. Keep the default MCP response compatible. Test filtering, ordering, reloads and round trips for alternate encodings.
