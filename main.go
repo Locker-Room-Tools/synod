@@ -20,6 +20,14 @@ func main() {
 	name := "synod"
 	if len(args) > 0 {
 		switch args[0] {
+		case "config":
+			if len(args) < 2 || args[1] != "path" {
+				fmt.Fprintln(os.Stderr, "usage: synod config path [--config <path>]")
+				os.Exit(2)
+			}
+			args = args[2:]
+			action = printConfigPath
+			name = "synod config path"
 		case "reload":
 			args = args[1:]
 			action = reload
@@ -40,7 +48,7 @@ func main() {
 	flags.Usage = func() {
 		fmt.Fprintf(os.Stderr, "Usage: %s [--config <path>]\n", name)
 		if name == "synod" {
-			fmt.Fprintln(os.Stderr, "Commands: reload [--config <path>], version, update, cleanup")
+			fmt.Fprintln(os.Stderr, "Commands: config path [--config <path>], reload [--config <path>], version, update, cleanup")
 		}
 		flags.PrintDefaults()
 	}
@@ -68,6 +76,18 @@ func main() {
 		fmt.Fprintf(os.Stderr, "synod: %v\n", err)
 		os.Exit(1)
 	}
+}
+
+func printConfigPath(path string) error {
+	if path == "" {
+		return errors.New("empty configuration path")
+	}
+	absolute, err := filepath.Abs(path)
+	if err != nil {
+		return err
+	}
+	_, err = fmt.Println(absolute)
+	return err
 }
 
 func serve(path string) error {

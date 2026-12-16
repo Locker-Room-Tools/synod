@@ -11,6 +11,7 @@ import (
 	"path/filepath"
 	"reflect"
 	"runtime"
+	"strconv"
 	"strings"
 	"testing"
 	"time"
@@ -57,7 +58,8 @@ func TestSynodProcess(t *testing.T) {
 		if !errors.As(err, &exitError) || len(stdout) != 0 {
 			t.Errorf("want unsuccessful exit with empty stdout, got %v and %q", err, stdout)
 		}
-		if !strings.Contains(stderr.String(), path) || !strings.Contains(stderr.String(), detail) {
+		if (!strings.Contains(stderr.String(), path) && !strings.Contains(stderr.String(), strconv.Quote(path))) ||
+			!strings.Contains(stderr.String(), detail) {
 			t.Errorf("stderr = %q, want path %q and detail %q", &stderr, path, detail)
 		}
 		if strings.Contains(stderr.String(), "private comment") {
@@ -67,6 +69,33 @@ func TestSynodProcess(t *testing.T) {
 			t.Error("startup failure created or modified files")
 		}
 	}
+
+	t.Run("config path without reading or creating files", func(t *testing.T) {
+		cwd, err := filepath.EvalSymlinks(project)
+		if err != nil {
+			t.Fatal(err)
+		}
+		before := snapshotTree(t, root)
+		for _, test := range []struct {
+			home string
+			args []string
+			want string
+		}{
+			{home, nil, defaultPath},
+			{"", []string{"--config", "./prefs.toml"}, filepath.Join(cwd, "prefs.toml")},
+			{"", []string{"--config", defaultPath}, defaultPath},
+		} {
+			out, err := command(test.home, append([]string{"config", "path"}, test.args...)...).CombinedOutput()
+			if err != nil || string(out) != test.want+"\n" {
+				t.Fatalf("config path %v returned %q, %v, want %q", test.args, out, err, test.want)
+			}
+		}
+		if !reflect.DeepEqual(before, snapshotTree(t, root)) {
+			t.Error("config path modified files")
+		}
+		assertStartupFailure(t, command(home, "config", "edit"), "config path", "usage")
+		assertStartupFailure(t, command(home, "config", "path", "--config="), "configuration path", "empty")
+	})
 
 	t.Run("development version without configuration", func(t *testing.T) {
 		output, err := command(home, "version").CombinedOutput()
@@ -159,7 +188,7 @@ func TestSynodProcess(t *testing.T) {
 	})
 
 	writeConfig(t, overridePath, projectConfig, 0o400)
-	var afterEdit map[string]string
+	afterEdit := snapshotTree(t, root)
 	t.Run("snapshot through two calls", func(t *testing.T) {
 		before := snapshotTree(t, root)
 		ctx, session := startClient(t, command(home, "--config", "./prefs.toml"))
