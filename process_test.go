@@ -34,7 +34,10 @@ func TestSynodProcess(t *testing.T) {
 		t.Fatalf("build Synod: %v\n%s", err, output)
 	}
 
-	root := t.TempDir()
+	root, err := filepath.EvalSymlinks(t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
 	home := filepath.Join(root, "home")
 	project := filepath.Join(root, "project")
 	defaultPath := filepath.Join(home, ".config", "synod", "synod.toml")
@@ -71,10 +74,6 @@ func TestSynodProcess(t *testing.T) {
 	}
 
 	t.Run("config path without reading or creating files", func(t *testing.T) {
-		cwd, err := filepath.EvalSymlinks(project)
-		if err != nil {
-			t.Fatal(err)
-		}
 		before := snapshotTree(t, root)
 		for _, test := range []struct {
 			home string
@@ -82,7 +81,7 @@ func TestSynodProcess(t *testing.T) {
 			want string
 		}{
 			{home, nil, defaultPath},
-			{"", []string{"--config", "./prefs.toml"}, filepath.Join(cwd, "prefs.toml")},
+			{"", []string{"--config", "./prefs.toml"}, overridePath},
 			{"", []string{"--config", defaultPath}, defaultPath},
 		} {
 			out, err := command(test.home, append([]string{"config", "path"}, test.args...)...).CombinedOutput()
