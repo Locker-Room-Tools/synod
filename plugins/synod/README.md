@@ -8,7 +8,7 @@ Both plugins register one local MCP server and share the [delegation skill](skil
 2. Use one connection per client. Remove a duplicate direct MCP registration before enabling the plugin.
 3. Keep the trusted checkout or extracted source directory for a local marketplace. Run the commands below from its root.
 
-Plugin 0.1.0 uses the shared executable at `~/.local/bin/synod` (`synod.exe` on Windows). The launcher checks its [minimum server version](minimum-version). On a clean machine it downloads one native binary and its checksum manifest from GitHub Releases. Allow time for both downloads on first use. Later launches verify the local file offline. The client does not need Synod on PATH.
+Plugin versions 0.1.0 and later use the shared executable at `~/.local/bin/synod` (`synod.exe` on Windows). The launcher checks its [minimum server version](minimum-version). On a clean machine it downloads one native binary and its checksum manifest from GitHub Releases. Allow time for both downloads on first use. Later launches verify the local file offline. The client does not need Synod on PATH.
 
 macOS and Linux require a POSIX shell, curl and sha256sum or shasum. Windows uses a command shim and Windows PowerShell. If your client cannot run the launcher or policy prevents script execution, use [direct registration](../../docs/agents.md#connect-a-client-directly).
 
