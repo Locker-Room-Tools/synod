@@ -23,9 +23,10 @@ func TestPublishedUpgrade(t *testing.T) {
 	config := filepath.Join(home, ".config", "synod", "synod.toml")
 	writeConfig(t, config, readmeConfig, 0o600)
 	bin := filepath.Join(home, ".local", "bin", "synod"+executableSuffix())
+	env := append(os.Environ(), "HOME="+home, "USERPROFILE="+home)
 	command := func(program string, args ...string) *exec.Cmd {
 		cmd := exec.CommandContext(t.Context(), program, args...)
-		cmd.Env = append(os.Environ(), "HOME="+home, "USERPROFILE="+home)
+		cmd.Env = env
 		return cmd
 	}
 	run := func(cmd *exec.Cmd) string {
@@ -81,8 +82,9 @@ func TestPublishedUpgrade(t *testing.T) {
 			t.Fatalf("expected cleanup of %s, got %v", name, err)
 		}
 	}
-	cmd := command(bin)
-	cmd.Env = append(cmd.Env, "HTTPS_PROXY=http://127.0.0.1:1", "HTTP_PROXY=http://127.0.0.1:1", "NO_PROXY=", "no_proxy=")
+	// startClient closes the session during cleanup, after t.Context is canceled.
+	cmd := exec.Command(bin)
+	cmd.Env = append(env, "HTTPS_PROXY=http://127.0.0.1:1", "HTTP_PROXY=http://127.0.0.1:1", "NO_PROXY=", "no_proxy=")
 	ctx, session := startClient(t, cmd)
 	if got := session.InitializeResult().ServerInfo.Version; got != to {
 		t.Fatalf("MCP server version %q, want %q", got, to)
