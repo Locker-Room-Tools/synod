@@ -1,6 +1,6 @@
 ## 1. Establish the installation baseline
 
-- [ ] 1.1 Complete the remaining Linux and Windows cycle in `manage-installations` and archive that change before applying the installation delta here.
+- [x] 1.1 Complete the remaining Linux and Windows cycle in `manage-installations` and archive that change before applying the installation delta here.
 - [ ] 1.2 Test the existing managed path, backup lock and active executable checks. Define ownership detection and a documented safe path for ambiguous legacy installations.
 
 ## 2. Bootstrap the shared executable
