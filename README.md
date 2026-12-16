@@ -32,6 +32,10 @@ For a separate configuration, use `codex mcp add synod -- "$PWD/synod" --config 
 
 Ask the lead to call `synod_roles` with `{}` and check the returned roles. If startup fails, run the configured command directly. A valid server waits for MCP input. A configuration error goes to stderr and stops startup. See the [suggested standing instruction](ROADMAP.md#suggested-standing-instruction) for regular use.
 
+## Find your configuration
+
+Run `synod config path` to print the absolute path, even before the file exists. To check a client override, pass the same argument to the command, for example `synod config path --config ./team.toml`. Relative paths use the current working directory. Edit the file with your preferred editor.
+
 ## Refresh running servers
 
 Synod caches the catalog in memory. After editing the default file, run `./synod reload`. For another file, use `./synod reload --config /absolute/path/to/synod.toml`. Ask the lead to call `synod_roles` again. Each connected server using that path refreshes on its next call without losing the connection.
