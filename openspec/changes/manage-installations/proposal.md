@@ -22,4 +22,4 @@ None.
 
 ## Impact
 
-This work follows the role catalog. It depends on the [release asset format](../publish-github-releases/specs/release-pipeline/spec.md). Tests use local release fixtures until production artifacts are available. No update runs automatically during a session.
+This work follows the role catalog. It depends on the [release asset format](../../specs/release-pipeline/spec.md). Tests use local release fixtures until production artifacts are available. No update runs automatically during a session.

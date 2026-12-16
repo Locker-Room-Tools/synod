@@ -17,7 +17,7 @@ import tiktoken
 JsonObject = dict[str, Any]
 Choice = tuple[str, ...]
 DIR = Path(__file__).resolve().parent
-REPO = DIR.parents[2]
+REPO = DIR.parents[3]
 GUIDE = (
     "Read ordered role preferences. For rows use role_fields and preference_fields. "
     "choice_indices index choices from zero. Missing trailing fields are absent."
