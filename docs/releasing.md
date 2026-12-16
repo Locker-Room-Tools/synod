@@ -5,7 +5,9 @@
 - Check author and committer addresses in the history intended for publication. Review old pull requests and tags separately.
 - Enable private vulnerability reporting and secret scanning where supported. Verify that Dependabot alerts and security updates are active.
 - Use rebase merging for pull requests. Require a pull request, resolved conversations, linear history and the successful CI jobs on `dev` and `main`. Set required approvals to zero for a solo maintainer. Block force pushes and branch deletion.
-- Run a test pull request first and confirm the three matrix checks named `Test (ubuntu-latest)`, `Test (macos-latest)` and `Test (windows-latest)` before making them required. Verify that a failing check prevents a merge. Restrict creation of stable release tags to release maintainers.
+- Run a test pull request first and confirm the three platform checks named `Test (ubuntu-latest)`, `Test (macos-latest)` and `Test (windows-latest)` before making them required. Verify that a failing check prevents a merge. Restrict creation of stable release tags to release maintainers.
+
+PRs into `dev` run native Linux and Windows tests. Linux also builds macOS binaries for amd64 and arm64. Documentation-only PRs that match the workflow's allowlist skip all three platform jobs. PRs into `main` or `release/**`, scheduled runs, manual CI and the release workflow run native tests on all three platforms.
 
 ## Prepare a plugin change
 
