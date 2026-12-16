@@ -1,10 +1,10 @@
 # Use Synod with coding agents
 
-[Install Synod](installation.md) and edit the file printed by `synod config path`. Register the executable with a client that supports stdio MCP. Use an absolute path because the client's working directory can change.
+Use the [setup guide](setup.md) to create a role catalog, then choose how to connect your client.
 
 ## Choose a connection
 
-For a bundled skill and MCP server, [install the local plugin](../plugins/synod/README.md). It works with both clients and leaves personal instruction files alone. Skip the direct registration below when using the plugin.
+Use the [plugin guide](plugins.md) to install the bundled skill and MCP server for Codex or Claude Code. Choose one connection per client. The guide covers [switching from direct MCP](plugins.md#switch-an-existing-client).
 
 ## Connect a client directly
 

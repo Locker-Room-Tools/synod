@@ -21,6 +21,8 @@ Synod is a local MCP server. Define roles such as implementation and review in T
 
 ## Quick start
 
+Choose one connection per client. For the bundled skill and MCP server, follow the [plugin guide](docs/plugins.md) for Codex or Claude Code. For a direct MCP connection, start with the standalone installer below.
+
 Download **Source code (zip)** from the [latest release](https://github.com/Locker-Room-Tools/synod/releases/latest) and extract it. The installers verify the binary checksum and leave existing configurations alone. Supported platforms include macOS, Linux and Windows on amd64 and arm64.
 
 For macOS or Linux, open the extracted folder in a terminal and run the following. On Windows, use the [PowerShell instructions](docs/installation.md#windows-powershell-7).
@@ -39,17 +41,6 @@ cp -n synod.example.toml "$config"
 Edit `~/.config/synod/synod.toml` yourself or ask your agent to follow the [setup guide](docs/setup.md). If the agent cannot read this checkout, attach the guide to your message.
 
 > Follow the Synod setup guide in `docs/setup.md`. Ask me what I delegate and which models, reasoning efforts and fallbacks I prefer. Show me the proposed TOML or diff before saving. After I approve, save it and verify the roles without launching any agents.
-
-Choose **one** connection method per client.
-
-### Local plugins
-
-The [Synod plugin](plugins/synod/README.md) includes the MCP connection and a skill for choosing roles and fallbacks. Keep the extracted directory and run the commands below from its root. Plugin 0.1.0 can install the shared executable on first use. Earlier plugin packages require `synod` on PATH. See the [migration notes](plugins/synod/README.md#existing-installation) for older installations.
-
-| Client | Register the local marketplace | Install |
-| --- | --- | --- |
-| Codex | `codex plugin marketplace add "$PWD"` | `codex plugin add synod@synod-local` |
-| Claude Code | `claude plugin marketplace add "$PWD"` | `claude plugin install synod@synod-local` |
 
 ### Direct MCP connection
 
@@ -105,7 +96,7 @@ Ask the lead to call `synod_roles` with `{}` and check the returned roles. If st
 | `synod update` | Check GitHub Releases and update a managed installation. |
 | `synod cleanup` | Remove all verified inactive backups, including the rollback copy. |
 
-When a managed release starts its MCP server, it keeps the newest verified backup below the running version and tries to remove older copies in the background. By default only `synod update` checks GitHub. See [optional background updates](docs/installation.md#optional-background-updates) for the opt-in settings in the next release.
+When a managed release starts its MCP server, it keeps the newest verified backup below the running version and tries to remove older copies in the background. Updates to an existing installation require `synod update` by default. See [optional background updates](docs/installation.md#optional-background-updates) for opt-in settings and version requirements.
 
 ### Find your configuration
 
