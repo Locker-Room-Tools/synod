@@ -10,7 +10,7 @@ Synod lets a lead agent read a user's ordered model preferences in one local MCP
 | [Compact responses](README.md#compact-responses) | Optional `--compact` with a self-contained response per snapshot. Default clients keep JSON objects. |
 | [Agent integrations](plugins/synod/README.md) | Local Codex and Claude Code plugins share a delegation skill and stdio server. Direct MCP registration is also supported. |
 | [Distribution](docs/installation.md) | Six binaries, verified installation, explicit updates, cleanup and automatic retention of one rollback copy |
-| [Release pipeline](docs/releasing.md) | Protected `dev` and `main`, CI on three operating systems, security checks and manual publication from a version branch |
+| [Release pipeline](docs/releasing.md) | Protected `dev` and `main`, CI on three operating systems, security checks and manual publication from `main` with an explicit version |
 
 ## Next checks
 
