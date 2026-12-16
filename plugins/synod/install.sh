@@ -69,7 +69,7 @@ install() (
     lock="$dir/.synod-maintenance.lock"
     locked=0
     trap '
-        if [ "$locked" = 1 ]; then rmdir "$lock"; fi
+        if [ "$locked" = 1 ]; then unlink "$lock"; fi
         rm -f "$stage/checksums.txt" "$stage/synod" "$stage/receipt"
         rmdir "$stage"
     ' EXIT
@@ -89,9 +89,12 @@ install() (
 
     chmod 755 "$stage/synod"
     check_installation_directory
+    # Concurrent mkdir calls can both report success on Ubuntu 26.04 (uutils 0.10).
+    # link claims the same path exclusively, including against Go maintenance.
+    : > "$stage/receipt"
     remaining=3
-    until mkdir "$lock" 2>/dev/null; do
-        if [ "$remaining" -eq 0 ] || [ -L "$lock" ] || { [ -e "$lock" ] && [ ! -d "$lock" ]; }; then
+    until link "$stage/receipt" "$lock" 2>/dev/null; do
+        if [ "$remaining" -eq 0 ] || [ -L "$lock" ]; then
             fail "Cannot lock Synod installation at $lock. Retry after installation or maintenance finishes."
         fi
         remaining=$((remaining - 1))
@@ -108,7 +111,6 @@ install() (
     receipt="$dir/.synod-installed-$actual"
     created_receipt=0
     if ! valid_receipt "$receipt"; then
-        : > "$stage/receipt"
         link "$stage/receipt" "$receipt" 2>/dev/null || fail "Cannot record Synod installation at $receipt."
         created_receipt=1
     fi
