@@ -1,0 +1,21 @@
+{
+  "name": "synod",
+  "version": "0.0.2",
+  "description": "Read ordered model and effort preferences before delegating work.",
+  "author": {
+    "name": "Locker Room Tools"
+  },
+  "license": "MIT",
+  "repository": "https://github.com/Locker-Room-Tools/synod",
+  "skills": "./skills/",
+  "mcpServers": "./.mcp.json",
+  "interface": {
+    "displayName": "Synod",
+    "logo": "./assets/icon.png",
+    "shortDescription": "Read ordered model and effort preferences before delegating work.",
+    "category": "Productivity",
+    "defaultPrompt": [
+      "Show the available roles and their model preferences without starting any agents."
+    ]
+  }
+}

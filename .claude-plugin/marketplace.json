@@ -1,0 +1,16 @@
+{
+  "name": "synod-local",
+  "metadata": {
+    "description": "Local Synod MCP integration for model selection and delegation."
+  },
+  "owner": {
+    "name": "Locker Room Tools"
+  },
+  "plugins": [
+    {
+      "name": "synod",
+      "source": "./plugins/synod",
+      "description": "Read ordered model and effort preferences before delegating work."
+    }
+  ]
+}
