@@ -5,7 +5,7 @@
 
 ## 2. Bootstrap the shared executable
 
-- [ ] 2.1 Package POSIX shell and PowerShell launchers. Write and verify installation receipts during bootstrap and updates, including safe failure and legacy migration tests. Reuse verified installer behavior and test all six target mappings, unsupported targets, interrupted transfers, concurrent first use and unsafe destinations.
+- [x] 2.1 Package POSIX shell and PowerShell launchers. Write and verify installation receipts during bootstrap and updates, including safe failure and legacy migration tests. Reuse verified installer behavior and test all six target mappings, unsupported targets, interrupted transfers, concurrent first use and unsafe destinations.
 - [x] 2.2 Resolve the absolute managed path, compare numeric versions against one minimum, preserve newer installs and report explicit upgrade steps for incompatible versions.
 - [x] 2.3 Install both packages from a local Git fixture. Verify compatible offline startup, missing configuration, direct MCP reuse and removal without changing the shared executable or user data.
 
@@ -15,7 +15,9 @@ Local Git fixture on macOS with Codex 0.177.4 and Claude Code 2.1.337, plugin 0.
 
 - [x] 3.1 Validate update options and test defaults, invalid intervals, reloads, custom paths and unchanged role data. Add initialization guidance and align the shared skill in both response modes.
 - [x] 3.2 Implement one nonblocking due check per installation using persistent attempt state, bounded I/O and coordination with the existing updater and offline GC. Test simultaneous processes, stale state, cancellation and repeated starts with a controlled clock.
-- [ ] 3.3 Test opt-out, manual override without plugins, corrupt releases, downgrade attempts, Windows locks, recovery and rollback retention. Verify current sessions stay connected and the next launch sees the activated build.
+- [x] 3.3 Test opt-out, manual override without plugins, corrupt releases, downgrade attempts, Windows locks, recovery and rollback retention. Verify current sessions stay connected and the next launch sees the activated build.
+
+[Installation and update checks](https://github.com/Locker-Room-Tools/synod/actions/runs/49852389152) cover simultaneous first use, legacy migration, interrupted downloads and unsafe destinations. The isolated build fixture exercises background activation with a live MCP session, the next launch, an explicit update and rollback retention. The native Windows test retries after releasing a file lock. A separate live check upgrades the published v0.0.1 binary to v0.0.2 and verifies offline MCP access.
 
 ## 4. Version and test the integration
 
