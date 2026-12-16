@@ -15,7 +15,7 @@ The shell script requires curl and either sha256sum or shasum. Use ordinary dire
 
 ## Configure roles and connect Codex
 
-Run the commands for your platform from the same directory. They print the installed version, copy [synod.example.toml](../synod.example.toml) only if the configuration is missing, and register the installed binary with Codex.
+Run the commands for your platform from the same directory. They print the installed version, copy [synod.example.toml](../synod.example.toml) only if the configuration is missing, and register the installed binary with Codex. For the [local plugin](../plugins/synod/README.md) or [Claude Code](agents.md), skip the last `codex mcp add` line and follow the linked setup instead.
 
 ### macOS and Linux
 

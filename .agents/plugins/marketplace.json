@@ -1,0 +1,20 @@
+{
+  "name": "synod-local",
+  "interface": {
+    "displayName": "Synod"
+  },
+  "plugins": [
+    {
+      "name": "synod",
+      "source": {
+        "source": "local",
+        "path": "./plugins/synod"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Productivity"
+    }
+  ]
+}

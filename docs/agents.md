@@ -2,7 +2,11 @@
 
 [Install Synod](installation.md) and edit the file printed by `synod config path`. Register the executable with a client that supports stdio MCP. Use an absolute path because the client's working directory can change.
 
-## Connect a client
+## Choose a connection
+
+For a bundled skill and MCP server, [install the local plugin](../plugins/synod/README.md). It works with both clients and leaves personal instruction files alone. Skip the direct registration below when using the plugin.
+
+## Connect a client directly
 
 These commands use the default macOS or Linux installation. In PowerShell, set `$bin = Join-Path $HOME '.local\bin\synod.exe'` instead. Choose the commands for your client.
 
