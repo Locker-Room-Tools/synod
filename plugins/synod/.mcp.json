@@ -1,0 +1,10 @@
+{
+  "mcpServers": {
+    "synod": {
+      "command": "synod",
+      "args": [
+        "--compact"
+      ]
+    }
+  }
+}
