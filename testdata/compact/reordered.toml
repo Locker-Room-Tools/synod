@@ -1,0 +1,23 @@
+[roles.testing]
+description = "Verify behavior and exercise edge cases."
+preferences = [{ model = "primary/researcher" }, { model = "local/reviewer", effort = "high" }, { model = "primary/reasoner", effort = "xhigh" }]
+
+[roles.review]
+description = "Independently review changes for regressions."
+preferences = [{ model = "primary/researcher" }, { model = "primary/reasoner", effort = "xhigh" }, { model = "local/reviewer", effort = "high" }]
+
+[roles.research]
+description = "Find relevant references and check assumptions."
+preferences = [{ model = "local/reviewer", effort = "high" }, { model = "primary/researcher" }, { model = "primary/reasoner", effort = "xhigh" }]
+
+[roles.implementation]
+description = "Implement a scoped change."
+preferences = [{ model = "local/reviewer", effort = "high" }, { model = "primary/reasoner", effort = "xhigh" }, { model = "primary/researcher" }]
+
+[roles.architecture]
+description = "Evaluate component boundaries and design options."
+preferences = [{ model = "primary/reasoner", effort = "xhigh" }, { model = "primary/researcher" }, { model = "local/reviewer", effort = "high" }]
+
+[roles.analysis]
+description = "Analyze requirements and trade-offs."
+preferences = [{ model = "primary/reasoner", effort = "xhigh" }, { model = "local/reviewer", effort = "high" }, { model = "primary/researcher" }]

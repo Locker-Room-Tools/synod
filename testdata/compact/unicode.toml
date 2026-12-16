@@ -1,0 +1,11 @@
+[roles."検証🧪"]
+description = 'Vérifier « café » & <test> 🧪'
+preferences = [{ model = "模型/検証/🧪", effort = "高" }, { model = "локально/проверка" }]
+
+[roles."مراجعة"]
+description = "Contains a \"quote\" and a newline\n"
+preferences = [{ model = "模型/検証/🧪", effort = "高" }]
+
+[roles."résumé"]
+description = ""
+preferences = []
