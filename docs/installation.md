@@ -13,6 +13,8 @@ Download **Source code (zip)** from the [latest GitHub release](https://github.c
 
 The shell script requires curl and either sha256sum or shasum. Use ordinary directories for `.local` and `.local/bin`. The scripts leave your shell profile and configuration alone.
 
+The entry points above use the installers bundled under `plugins/synod/`. Keep the source tree together. Starting with plugin 0.1.0, you may also [let the plugin install the executable](../plugins/synod/README.md) after configuring roles.
+
 ## Configure roles and connect Codex
 
 Run the commands for your platform from the same directory. They print the installed version, copy [synod.example.toml](../synod.example.toml) only if the configuration is missing, and register the installed binary with Codex. For the [local plugin](../plugins/synod/README.md) or [Claude Code](agents.md), skip the last `codex mcp add` line and follow the linked setup instead.

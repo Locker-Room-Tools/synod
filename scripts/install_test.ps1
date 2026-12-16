@@ -32,7 +32,17 @@ try {
     Assert-Refusal 'already exists'
     if ([IO.File]::ReadAllText($target) -ne 'existing') { throw 'Overwrote unrelated file' }
     [IO.File]::Delete($target)
-    & $installer
+    & {
+        . (Join-Path $PSScriptRoot '../plugins/synod/install.ps1')
+        if ((Get-SynodAsset 'X64') -ne 'synod-windows-amd64.exe') { throw 'Incorrect x64 asset' }
+        if ((Get-SynodAsset 'Arm64') -ne 'synod-windows-arm64.exe') { throw 'Incorrect ARM64 asset' }
+        try {
+            Get-SynodAsset 'X86'
+            throw 'Accepted unsupported CPU'
+        } catch {
+            if (!$_.Exception.Message.Contains('Unsupported CPU')) { throw }
+        }
+    }
     if ([IO.File]::ReadAllText($target) -ne 'abc') { throw 'Incorrect installation' }
     $receipt = Join-Path (Split-Path $target) ".synod-installed-$hash"
     if (!(Test-Path -LiteralPath $receipt -PathType Leaf)) { throw 'Missing installation receipt' }

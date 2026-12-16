@@ -5,11 +5,15 @@ $ErrorActionPreference = 'Stop'
 if ([Environment]::OSVersion.Platform -ne [PlatformID]::Win32NT) {
     throw 'Use install.sh on macOS and Linux.'
 }
-$arch = switch ([Runtime.InteropServices.RuntimeInformation]::OSArchitecture.ToString()) {
-    'X64' { 'amd64' }
-    'Arm64' { 'arm64' }
-    default { throw 'Unsupported CPU architecture.' }
+function Get-SynodAsset([string]$Architecture) {
+    switch ($Architecture) {
+        'X64' { 'synod-windows-amd64.exe' }
+        'Arm64' { 'synod-windows-arm64.exe' }
+        default { throw 'Unsupported CPU architecture.' }
+    }
 }
+
+$asset = Get-SynodAsset ([Runtime.InteropServices.RuntimeInformation]::OSArchitecture.ToString())
 
 $dir = Join-Path $env:USERPROFILE '.local/bin'
 $target = Join-Path $dir 'synod.exe'
@@ -58,7 +62,6 @@ if (Get-Item -LiteralPath $target -Force -ErrorAction SilentlyContinue) {
 [void][IO.Directory]::CreateDirectory($dir)
 $stage = Join-Path $dir ([IO.Path]::GetRandomFileName())
 $base = 'https://github.com/Locker-Room-Tools/synod/releases/latest/download'
-$asset = "synod-windows-$arch.exe"
 $stream = [IO.File]::Open($stage, [IO.FileMode]::CreateNew, [IO.FileAccess]::Write, [IO.FileShare]::None)
 try {
     $manifest = (Invoke-WebRequest -UseBasicParsing -Uri "$base/checksums.txt" -TimeoutSec 120).Content
