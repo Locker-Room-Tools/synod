@@ -1,0 +1,21 @@
+[providers.remote]
+enabled = false
+
+[roles.analysis]
+preferences = [{ model = "remote/a", effort = "high" }]
+
+[roles.architecture]
+description = ""
+preferences = [{ model = "local/b" }]
+
+[roles.implementation]
+preferences = [{ model = "remote/c" }, { model = "local/c" }]
+
+[roles.research]
+preferences = [{ model = "local/d" }]
+
+[roles.review]
+preferences = [{ model = "local/e" }]
+
+[roles.testing]
+preferences = [{ model = "local/f" }]
