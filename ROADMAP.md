@@ -9,14 +9,14 @@ Synod lets a lead agent read a user's ordered model preferences in one local MCP
 | [Role catalog](openspec/specs/role-catalog/spec.md) | Custom roles, provider exclusions, ordered fallbacks, `config path` and explicit reloads |
 | [Compact responses](README.md#compact-responses) | Optional `--compact` with a self-contained response per snapshot. Default clients keep JSON objects. |
 | [Agent integrations](plugins/synod/README.md) | Local Codex and Claude Code plugins share a delegation skill and stdio server. Direct MCP registration is also supported. |
-| [Distribution](docs/installation.md) | Six binaries, verified installation, explicit updates, cleanup and automatic retention of one rollback copy |
+| [Distribution](docs/installation.md) | Six binaries, [verified installation](openspec/specs/installation/spec.md), explicit updates, cleanup and automatic retention of one rollback copy |
 | [Release pipeline](openspec/specs/release-pipeline/spec.md) | Protected `dev` and `main`, CI on three operating systems, security checks and manual publication from a version branch |
 
 ## Next checks
 
 - [x] Verify the [manual release workflow](https://github.com/Locker-Room-Tools/synod/actions/runs/49796847837), the published checksums and the required checks on both protected branches.
 - [x] Verify a clean install, an upgrade from v0.0.1 to v0.0.2 and cleanup on macOS arm64 with the same configuration.
-- [ ] Repeat the [complete installation cycle](openspec/changes/manage-installations/tasks.md) in isolated Linux and Windows profiles. Check the TOML file after each operation and start the MCP server offline. Installer fixtures already run on all three platforms.
+- [x] Exercise the [published upgrade cycle](https://github.com/Locker-Room-Tools/synod/actions/runs/49826967904) on Linux and Windows, with a separate local macOS run. The original TOML survived installation, update and cleanup. The upgraded server returned roles with an unreachable HTTPS proxy.
 - [ ] Try a real delegation in Claude Code with an unavailable first choice. Plugin installation and catalog retrieval have been checked separately.
 
 ## Other agent clients

@@ -17,6 +17,12 @@ The [manual workflow](../.github/workflows/release.yml) rejects existing tags an
 
 Check installation, `synod version`, `synod config path`, `synod update` and `synod cleanup` in isolated user profiles. Keep a test configuration in place across an upgrade and verify that the MCP client still reads it.
 
+## Verify a published upgrade
+
+Run the **CI** workflow manually with `upgrade_from` set to an older published stable tag. For example, use `v0.0.1` when testing an upgrade to `v0.0.2`. Leave the input empty for normal checks. This job downloads and runs public binaries, so choose a trusted branch and release. It never publishes artifacts to Releases.
+
+Each native runner makes a temporary copy of its installer targeting the selected tag, installs under an isolated home, runs `synod update` against the latest release and verifies the backup before removing it with `synod cleanup`. It checks the original TOML after each command, then starts the upgraded server with an unreachable HTTPS proxy and reads the catalog over MCP. Review the reported versions and the named upgrade step on each runner. A passing fixture test alone does not establish a live upgrade.
+
 ## Recovery
 
 If verification fails, inspect the run, tag and draft. Retry the workflow only when no tag was created. If a tag exists, keep any incomplete draft unpublished and use a new version. Never replace a published tag or binary. Correct an already published release with a new patch version.
