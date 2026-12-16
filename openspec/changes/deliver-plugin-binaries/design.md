@@ -59,4 +59,4 @@ A running process keeps serving its original version. A successful update is vis
 
 ## Migration Plan
 
-Complete the outstanding native installation check and archive `manage-installations` before applying this change's installation delta. Preserve explicit-only behavior by default. Verify an existing managed installation and a clean bootstrap before promoting the first plugin. Document duplicate registration removal, update opt-in, independent client refresh and how to uninstall either plugin while retaining the shared command and user catalog.
+The [native upgrade run](https://github.com/Locker-Room-Tools/synod/actions/runs/49826967904) establishes the installation baseline. Preserve explicit-only behavior by default. Verify an existing managed installation and a clean bootstrap before promoting the first plugin. Document duplicate registration removal, update opt-in, independent client refresh and how to uninstall either plugin while retaining the shared command and user catalog.
