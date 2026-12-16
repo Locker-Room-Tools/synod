@@ -2,6 +2,11 @@ name: Release
 
 on:
   workflow_dispatch:
+    inputs:
+      version:
+        description: Stable release tag (e.g. v0.1.0)
+        required: true
+        type: string
 
 permissions:
   contents: read
@@ -16,12 +21,14 @@ jobs:
         with:
           fetch-depth: 0
           persist-credentials: false
-      - name: Validate release branch
+      - name: Validate main and release version
         id: version
+        env:
+          VERSION: ${{ inputs.version }}
         run: |
           set -euo pipefail
           test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
-          tag=$(bash scripts/package.sh --check-ref "$GITHUB_REF")
+          tag=$(bash scripts/package.sh --check-ref "$GITHUB_REF" "$VERSION")
           printf 'tag=%s\n' "$tag" >> "$GITHUB_OUTPUT"
 
   test:

@@ -12,12 +12,11 @@ require_main_head() {
 }
 
 if [[ ${1:-} == --check-ref ]]; then
-    ref=${2:?expected a release branch ref}
-    if [[ $ref != refs/heads/release/* ]]; then
-        echo "Dispatch from release/vMAJOR.MINOR.PATCH" >&2
+    if [[ ${2:-} != refs/heads/main ]]; then
+        echo "Dispatch from main" >&2
         exit 1
     fi
-    tag=${ref#refs/heads/release/}
+    tag=${3:-}
     bash "$(dirname "$0")/check-version.sh" "$tag"
     require_main_head
     if git show-ref --verify --quiet "refs/tags/$tag"; then
