@@ -34,7 +34,13 @@ mkdir -p "$(dirname "$config")"
 cp -n synod.example.toml "$config"
 ```
 
-Replace the placeholder models in `~/.config/synod/synod.toml` with identifiers your client can use. Choose **one** connection method per client.
+### Set up your roles
+
+Edit `~/.config/synod/synod.toml` yourself or ask your agent to follow the [setup guide](docs/setup.md). If the agent cannot read this checkout, attach the guide to your message.
+
+> Follow the Synod setup guide in `docs/setup.md`. Ask me what I delegate and which models, reasoning efforts and fallbacks I prefer. Show me the proposed TOML or diff before saving. After I approve, save it and verify the roles without launching any agents.
+
+Choose **one** connection method per client.
 
 ### Local plugins
 
