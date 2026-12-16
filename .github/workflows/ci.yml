@@ -113,6 +113,19 @@ jobs:
         timeout-minutes: 5
         run: |
           if ($IsWindows) { python scripts/client_smoke.py } else { python3 scripts/client_smoke.py }
+      - name: Check OpenCode registration and standalone MCP
+        if: runner.os == 'Linux'
+        timeout-minutes: 5
+        shell: bash
+        run: |
+          mkdir -p "$RUNNER_TEMP/opencode"
+          (
+            cd "$RUNNER_TEMP/opencode"
+            curl -fsSL --retry 2 --max-time 120 https://github.com/anomalyco/opencode/releases/download/v2.3.0/opencode-linux-x64.tar.gz -o opencode.tar.gz
+            echo 'fc0f81522aceeabac47693d88389efa2bc517ce74c2c38fd6967819fcc6e4d3b  opencode.tar.gz' | sha256sum -c -
+            tar -xzf opencode.tar.gz opencode
+          )
+          PATH="$RUNNER_TEMP/opencode:$PATH" python3 scripts/opencode_smoke.py
       - name: Verify published installation, update, cleanup and offline MCP
         if: github.event_name == 'workflow_dispatch' && inputs.upgrade_from != ''
         env:
