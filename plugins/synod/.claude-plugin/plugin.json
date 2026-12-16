@@ -7,7 +7,7 @@
       "release-assets.githubusercontent.com"
     ]
   },
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Read ordered model and effort preferences before delegating work.",
   "author": {
     "name": "Locker Room Tools"
