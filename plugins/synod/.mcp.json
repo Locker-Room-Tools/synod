@@ -1,10 +1,7 @@
 {
   "mcpServers": {
     "synod": {
-      "command": "synod",
-      "args": [
-        "--compact"
-      ]
+      "command": "${CLAUDE_PLUGIN_ROOT}/launch"
     }
   }
 }

@@ -2,9 +2,12 @@
   "name": "synod",
   "icon": "./assets/icon.png",
   "network": {
-    "hosts": []
+    "hosts": [
+      "github.com",
+      "release-assets.githubusercontent.com"
+    ]
   },
-  "version": "0.0.2",
+  "version": "0.1.0",
   "description": "Read ordered model and effort preferences before delegating work.",
   "author": {
     "name": "Locker Room Tools"
