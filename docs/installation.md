@@ -13,7 +13,7 @@ Once a release exists, run the script from a trusted checkout. It downloads the 
 
 The shell script requires curl and either sha256sum or shasum. Use ordinary directories for `.local` and `.local/bin`. The scripts leave your shell profile and configuration alone.
 
-Copy [synod.example.toml](../synod.example.toml) to `~/.config/synod/synod.toml` if you do not have a file yet. Edit the placeholder models. Register the installed path as the MCP command. For example, on macOS and Linux run `codex mcp add synod -- "$HOME/.local/bin/synod"`.
+Run `synod config path` to locate the configuration. If it does not exist, create its parent directory and copy [synod.example.toml](../synod.example.toml) to the printed path. Edit the placeholder models. Register the installed path as the MCP command. For example, on macOS and Linux run `codex mcp add synod -- "$HOME/.local/bin/synod"`.
 
 ## Maintain an installation
 

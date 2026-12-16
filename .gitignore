@@ -1,3 +1,4 @@
 /synod
 /synod.exe
 *.synod-reload
+/synod.toml
