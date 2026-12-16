@@ -134,7 +134,7 @@ func updateInstallation(ctx context.Context, active string, original os.FileInfo
 	if err != nil {
 		return "", err
 	}
-	defer os.Remove(staged)
+	defer os.Remove(staged.path)
 
 	unlock, err := lockInstallation(dir)
 	if err != nil {
@@ -169,7 +169,33 @@ func checkExecutable(active string, original os.FileInfo) error {
 	return nil
 }
 
-func activateUpdate(active, staged, current, suffix string, windows bool) error {
+// The digest in the filename lets both launchers verify the active file
+// without executing it. Prepare the receipt before the executable swap.
+func installReceipt(active, digest string) string {
+	return filepath.Join(filepath.Dir(active), ".synod-installed-"+digest)
+}
+
+func validReceipt(path string) bool {
+	info, err := os.Lstat(path)
+	return err == nil && info.Mode().IsRegular() && info.Size() == 0
+}
+
+func reserveReceipt(path string) (bool, error) {
+	file, err := os.OpenFile(path, os.O_CREATE|os.O_EXCL|os.O_WRONLY, 0o600)
+	if errors.Is(err, os.ErrExist) && validReceipt(path) {
+		return false, nil
+	}
+	if err != nil {
+		return false, err
+	}
+	if err := file.Close(); err != nil {
+		os.Remove(path)
+		return false, err
+	}
+	return true, nil
+}
+
+func activateUpdate(active string, staged stagedRelease, current, suffix string, windows bool) error {
 	dir := filepath.Join(filepath.Dir(active), backupDirectory)
 	if err := os.Mkdir(dir, 0o700); err != nil && !errors.Is(err, os.ErrExist) {
 		return fmt.Errorf("create backup directory: %w", err)
@@ -195,6 +221,17 @@ func activateUpdate(active, staged, current, suffix string, windows bool) error 
 		}
 	}()
 
+	receipt := installReceipt(active, staged.digest)
+	created, err := reserveReceipt(receipt)
+	if err != nil {
+		return fmt.Errorf("reserve installation receipt: %w", err)
+	}
+	defer func() {
+		if created {
+			os.Remove(receipt)
+		}
+	}()
+
 	var saveErr error
 	if windows {
 		saveErr = os.Rename(active, backup)
@@ -205,7 +242,7 @@ func activateUpdate(active, staged, current, suffix string, windows bool) error 
 		return fmt.Errorf("save previous executable (close running Synod clients and retry if locked): %w", saveErr)
 	}
 	keepMarker = true
-	if err := os.Rename(staged, active); err != nil {
+	if err := os.Rename(staged.path, active); err != nil {
 		if windows {
 			if restoreErr := os.Rename(backup, active); restoreErr != nil {
 				return fmt.Errorf("activation and restoration failed; the previous executable is at %q: %w", backup, errors.Join(err, restoreErr))
@@ -215,6 +252,10 @@ func activateUpdate(active, staged, current, suffix string, windows bool) error 
 			keepMarker = false
 		}
 		return fmt.Errorf("activate update (close running Synod clients and retry if locked): %w", err)
+	}
+	created = false
+	if previous := installReceipt(active, digest); previous != receipt && validReceipt(previous) {
+		os.Remove(previous)
 	}
 	return nil
 }

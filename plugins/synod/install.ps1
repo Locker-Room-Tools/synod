@@ -1,0 +1,94 @@
+#Requires -Version 5.1
+param([switch]$Launch)
+$ProgressPreference = 'SilentlyContinue'
+$ErrorActionPreference = 'Stop'
+if ([Environment]::OSVersion.Platform -ne [PlatformID]::Win32NT) {
+    throw 'Use install.sh on macOS and Linux.'
+}
+$arch = switch ([Runtime.InteropServices.RuntimeInformation]::OSArchitecture.ToString()) {
+    'X64' { 'amd64' }
+    'Arm64' { 'arm64' }
+    default { throw 'Unsupported CPU architecture.' }
+}
+
+$dir = Join-Path $env:USERPROFILE '.local/bin'
+$target = Join-Path $dir 'synod.exe'
+foreach ($parent in @((Join-Path $env:USERPROFILE '.local'), $dir)) {
+    $entry = Get-Item -LiteralPath $parent -Force -ErrorAction SilentlyContinue
+    if ($entry -and ($entry.Attributes -band [IO.FileAttributes]::ReparsePoint)) {
+        throw 'Synod installation directories must not be symbolic links.'
+    }
+}
+
+function Test-Receipt([string]$Path) {
+    $file = Get-Item -LiteralPath $Path -Force -ErrorAction SilentlyContinue
+    return ($file -is [IO.FileInfo] -and !($file.Attributes -band [IO.FileAttributes]::ReparsePoint) -and $file.Length -eq 0)
+}
+
+function Start-Synod {
+    $file = Get-Item -LiteralPath $target -Force
+    if ($file -isnot [IO.FileInfo] -or ($file.Attributes -band [IO.FileAttributes]::ReparsePoint)) {
+        throw "Unsafe Synod executable: $target"
+    }
+    $digest = (Get-FileHash -LiteralPath $target -Algorithm SHA256).Hash.ToLowerInvariant()
+    if (!(Test-Receipt (Join-Path $dir ".synod-installed-$digest"))) {
+        throw "Unverified Synod at $target. Move it aside and reinstall from a trusted release."
+    }
+    $minimum = [IO.File]::ReadAllText((Join-Path $PSScriptRoot 'minimum-version')).Trim()
+    $current = & $target version
+    $stable = '^v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$'
+    if ($LASTEXITCODE -ne 0 -or $current -isnot [string] -or $current -cnotmatch $stable -or
+        $minimum -cnotmatch $stable -or [version]$current.Substring(1) -lt [version]$minimum.Substring(1)) {
+        throw "Synod $minimum or newer required. Run & '$target' update and reconnect."
+    }
+
+    # Let the server inherit raw handles. PowerShell's text pipeline can change MCP data.
+    $start = [Diagnostics.ProcessStartInfo]::new($target, '--compact')
+    $start.UseShellExecute = $false
+    $server = [Diagnostics.Process]::Start($start)
+    $server.WaitForExit()
+    exit $server.ExitCode
+}
+
+if (Get-Item -LiteralPath $target -Force -ErrorAction SilentlyContinue) {
+    if ($Launch) { Start-Synod }
+    throw "$target already exists. Use synod update for a managed installation."
+}
+
+[void][IO.Directory]::CreateDirectory($dir)
+$stage = Join-Path $dir ([IO.Path]::GetRandomFileName())
+$base = 'https://github.com/Locker-Room-Tools/synod/releases/latest/download'
+$asset = "synod-windows-$arch.exe"
+$stream = [IO.File]::Open($stage, [IO.FileMode]::CreateNew, [IO.FileAccess]::Write, [IO.FileShare]::None)
+try {
+    $manifest = (Invoke-WebRequest -UseBasicParsing -Uri "$base/checksums.txt" -TimeoutSec 120).Content
+    if ($manifest -is [byte[]]) { $manifest = [Text.Encoding]::UTF8.GetString($manifest) }
+    $pattern = '^([0-9a-f]{64})  ' + [regex]::Escape($asset) + '$'
+    $entries = @($manifest -split '\r?\n' | Where-Object { $_ -cmatch $pattern })
+    if ($entries.Count -ne 1) { throw "Expected one SHA-256 checksum for $asset." }
+    $payload = (Invoke-WebRequest -UseBasicParsing -Uri "$base/$asset" -TimeoutSec 120).Content
+    if ($payload -isnot [byte[]]) { throw "Invalid release asset for $asset." }
+    $stream.Write($payload, 0, $payload.Length)
+    $stream.Dispose()
+    $digest = (Get-FileHash -LiteralPath $stage -Algorithm SHA256).Hash.ToLowerInvariant()
+    if ((Get-Item -LiteralPath $stage).Length -eq 0 -or
+        $digest -cne $entries[0].Substring(0, 64)) {
+        throw "Invalid SHA-256 checksum for $asset."
+    }
+    $receipt = Join-Path $dir ".synod-installed-$digest"
+    try {
+        [IO.File]::Open($receipt, [IO.FileMode]::CreateNew, [IO.FileAccess]::Write, [IO.FileShare]::Read).Dispose()
+    } catch [IO.IOException] {
+        if (!(Test-Receipt $receipt)) { throw }
+    }
+    try {
+        [IO.File]::Move($stage, $target)
+    } catch [IO.IOException] {
+        if (!$Launch -or ![IO.File]::Exists($target)) { throw }
+    }
+} finally {
+    $stream.Dispose()
+    [IO.File]::Delete($stage)
+}
+if ($Launch) { Start-Synod }
+Write-Output "Installed Synod at $target"
