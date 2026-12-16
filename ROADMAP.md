@@ -38,6 +38,7 @@ See the [manual workflow trial](openspec/changes/archive/2026-12-16-add-role-cat
 ## Distribution
 
 - [x] Add [per-user installers](docs/installation.md), explicit self-update and cleanup of verified backups.
+- [x] Prune older verified backups on MCP startup while keeping the most recent usable previous version.
 - [ ] Verify the complete install and update cycle on macOS, Linux and Windows with staged release binaries.
 - [x] Prepare [PR checks](.github/workflows/ci.yml), a separate [release workflow](.github/workflows/release.yml) and the [release checklist](docs/releasing.md).
 - [ ] Verify branch protection and the release workflow on GitHub before announcing downloads.
@@ -46,7 +47,16 @@ See the [manual workflow trial](openspec/changes/archive/2026-12-16-add-role-cat
 
 Local SQLite history could later help a user compare outcomes by project, role, actual provider, model and effort. Useful signals include elapsed time, retries, usage, rework, automated checks and the lead's verdict. Keep prompts, source code and secrets out of that history. Any adaptive ranking would need enough comparable observations to justify changing the user's order.
 
-V1 uses plain JSON and collects no statistics. More compact responses and references can wait until real sessions show where context is being spent.
+V1 uses plain JSON and collects no statistics. Evaluate a compact response after the first release. Compare positional rows with shared field names and optional model and effort tables, following the [Synapse response format](https://github.com/Locker-Room-Tools/synapse/blob/99a123c2e5140d0a485561ecb0b9ba2f325f803b/docs/tools.md#L116-L131).
+
+Exploratory counts use `o200k_base` on minified tool text, including the field names and tables. The second fixture uses the same six roles with the same three ordered choices per role.
+
+| Fixture | V1 | Rows | Rows + model IDs | Rows + model and effort IDs |
+| --- | ---: | ---: | ---: | ---: |
+| `synod.example.toml`, 8 preferences | 192 | 153 | 151 | 158 |
+| Repeated choices, 18 preferences | 297 | 227 | 190 | 181 |
+
+Before changing the contract, measure agent selection accuracy and total tokens including tool instructions. Check that order, missing effort, empty lists and different efforts for one model survive decoding. Keep each response self-contained across reloads.
 
 ## V1 verification examples
 
