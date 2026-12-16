@@ -6,8 +6,10 @@
 ## 2. Bootstrap the shared executable
 
 - [ ] 2.1 Package POSIX shell and PowerShell launchers. Write and verify installation receipts during bootstrap and updates, including safe failure and legacy migration tests. Reuse verified installer behavior and test all six target mappings, unsupported targets, interrupted transfers, concurrent first use and unsafe destinations.
-- [ ] 2.2 Resolve the absolute managed path, compare numeric versions against one minimum, preserve newer installs and report explicit upgrade steps for incompatible versions.
-- [ ] 2.3 Install both packages from a local Git fixture. Verify compatible offline startup, missing configuration, direct MCP reuse and removal without changing the shared executable or user data.
+- [x] 2.2 Resolve the absolute managed path, compare numeric versions against one minimum, preserve newer installs and report explicit upgrade steps for incompatible versions.
+- [x] 2.3 Install both packages from a local Git fixture. Verify compatible offline startup, missing configuration, direct MCP reuse and removal without changing the shared executable or user data.
+
+Local Git fixture on macOS with Codex 0.177.4 and Claude Code 2.1.337, plugin 0.1.0 and Synod v0.0.2. Both clients installed the package. Codex discovered the tool and skill. The command from Claude Code's installed manifest and the direct server returned the same six roles offline. Removing Claude's plugin left Codex working. Removing both preserved the binary, receipt and catalog byte for byte. The launcher test covers missing configuration. Claude's own MCP discovery was blocked by workspace trust and remains open under 4.2.
 
 ## 3. Add optional background updates
 

@@ -1,12 +1,22 @@
 # Synod for Codex and Claude Code
 
-This directory contains a local plugin for each client. Both use the same [delegation skill](skills/delegate/SKILL.md) and [stdio MCP server](.mcp.json). They run `synod --compact` with the default catalog. The skill guides a lead when choosing models. It grants no permissions and starts no workers by itself.
+Both plugins register one local MCP server and share the [delegation skill](skills/delegate/SKILL.md). The lead reads the catalog before selecting a model for authorized work. The plugin cannot grant permission or start workers.
 
-## Install from a local checkout
+## Before you connect
 
-1. [Install Synod](../../docs/installation.md) version 0.0.2 or newer and configure roles. Skip direct MCP registration. If already registered, remove the direct entry first to avoid duplicate tools.
-2. Make sure the client can execute the intended binary by name. In a POSIX shell you can run `export PATH="$HOME/.local/bin:$PATH"` before launching the client. On Windows include `$HOME\.local\bin` on your user PATH. Verify `synod version`. For clients with a separate environment, use the [absolute-path setup](../../docs/agents.md) if needed.
-3. Keep the trusted source checkout or extracted release directory. Run the following from its **root**, where the two marketplace files live. Choose the section for your client.
+1. Configure roles in `~/.config/synod/synod.toml`. If the file is missing, copy [the example](../../synod.example.toml) there and replace the example models. An existing catalog is left alone.
+2. Use one connection per client. Remove a duplicate direct MCP registration before enabling the plugin.
+3. Keep the trusted checkout or extracted source directory for a local marketplace. Run the commands below from its root.
+
+Plugin 0.1.0 uses the shared executable at `~/.local/bin/synod` (`synod.exe` on Windows). The launcher checks its [minimum server version](minimum-version). On a clean machine it downloads one native binary and its checksum manifest from GitHub Releases. Allow time for both downloads on first use. Later launches verify the local file offline. The client does not need Synod on PATH.
+
+macOS and Linux require a POSIX shell, curl and sha256sum or shasum. Windows uses a command shim and Windows PowerShell. If your client cannot run the launcher or policy prevents script execution, use [direct registration](../../docs/agents.md#connect-a-client-directly).
+
+### Existing installation
+
+The launcher expects an empty `.synod-installed-<SHA256>` file beside the executable. The [installer and updater](../../SECURITY.md#plugin-bootstrap) record the digest after verification. If you see `Unverified Synod`, stop clients and inspect the file at the reported path. Keep a backup of any older executable you recognize outside the managed path, then reconnect to install a verified copy. Never remove an unfamiliar file to make room. You can keep an independently managed installation and register its absolute path directly instead.
+
+Versions through v0.0.2 do not write receipts during self-update. If an older updater replaced the binary, repeat the migration above. A missing catalog is a separate problem. Create the catalog and reconnect without reinstalling.
 
 ### Codex
 
@@ -16,7 +26,7 @@ codex plugin add synod@synod-local
 codex mcp list
 ```
 
-Look for the enabled Synod server. In a fresh session ask Codex to use the Synod delegate skill to show the review choices without launching an agent.
+Look for the enabled Synod server in the client. In a fresh session ask Codex to use the Synod delegate skill to show the review choices without launching an agent.
 
 ### Claude Code
 
@@ -30,7 +40,10 @@ After restarting Claude Code, check `/mcp` and try `/synod:delegate Show review 
 
 ## Maintenance
 
-Run `synod reload` after changing the TOML file and ask the lead to refresh its catalog. The binary and the local plugin are separate. After `synod update`, reconnect the client. To replace the plugin source, remove the plugin and marketplace, then repeat setup from the new directory.
+- Run `~/.local/bin/synod reload` after editing the catalog. In PowerShell use `& "$HOME\.local\bin\synod.exe" reload`.
+- Use the shared [updater](../../docs/installation.md#maintain-an-installation) to change the binary. If a plugin requires a newer release, run the indicated update command and reconnect. Changing a plugin never downgrades Synod.
+- For a local checkout, refresh the source and reinstall the plugin. For a Git marketplace, refresh the marketplace and the installed package in your client. Reconnect after the update.
+- Removing either plugin leaves the shared executable and catalog available to the other client. Remove the marketplace only if it is no longer needed.
 
 | Client | Remove plugin | Remove marketplace |
 | --- | --- | --- |

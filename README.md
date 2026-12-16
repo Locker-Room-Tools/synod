@@ -38,7 +38,7 @@ Replace the placeholder models in `~/.config/synod/synod.toml` with identifiers 
 
 ### Local plugins
 
-The [Synod plugin](plugins/synod/README.md) includes the MCP connection and a skill for choosing roles and fallbacks. Keep the extracted directory and make sure your client can find the installed `synod` on its `PATH`. From the extracted root, run the commands for your client.
+The [Synod plugin](plugins/synod/README.md) includes the MCP connection and a skill for choosing roles and fallbacks. Keep the extracted directory and run the commands below from its root. Plugin 0.1.0 can install the shared executable on first use. Earlier plugin packages require `synod` on PATH. See the [migration notes](plugins/synod/README.md#existing-installation) for older installations.
 
 | Client | Register the local marketplace | Install |
 | --- | --- | --- |
@@ -47,7 +47,7 @@ The [Synod plugin](plugins/synod/README.md) includes the MCP connection and a sk
 
 ### Direct MCP connection
 
-Use the full executable path if you only need the tool or your client cannot find `synod` on its `PATH`.
+Use the full executable path if you only need the tool or manage the binary yourself.
 
 | Client | Command |
 | --- | --- |
