@@ -8,7 +8,7 @@ Ask in the user's language. Work on the catalog only. Leave client settings, sys
 
 ### 1. Find the catalog
 
-The [plugins](../plugins/synod/README.md) use `~/.config/synod/synod.toml`, including on Windows. If Synod is installed, confirm the path with `synod config path`. If it is outside `PATH`, use `~/.local/bin/synod` or `& "$HOME\.local\bin\synod.exe"` in PowerShell.
+The [plugins](plugins.md) use `~/.config/synod/synod.toml`, including on Windows. If Synod is installed, confirm the path with `synod config path`. If it is outside `PATH`, use `~/.local/bin/synod` or `& "$HOME\.local\bin\synod.exe"` in PowerShell.
 
 For a client with a custom `--config`, use `synod config path --config <path>` and pass the same path to reload. Resolve relative paths from the client's working directory.
 
@@ -48,5 +48,5 @@ Show the destination and the proposed TOML or a focused diff. Explain the effect
 
 1. Recheck the file for concurrent edits. If it changed, reconcile the changes and show the revised diff. Create the parent directory if needed and save the approved text as UTF-8. If you cannot write there, return the TOML and destination to the user and stop.
 2. If Synod is installed, run `synod reload` for the default file or `synod reload --config <path>` for a custom file. This validates the catalog and signals running servers. If validation fails, report the error and propose a correction. Running servers keep their previous catalog.
-3. If Synod is missing, point the user to the [connection options](agents.md#choose-a-connection). If the server failed to start before the file existed, ask the user to reconnect. If the tool is available, call `synod_roles` with `{}` and compare the returned roles, efforts and fallback order with the approved choices. Follow the [response format](../README.md#compact-responses) for that call.
+3. If Synod is missing, point the user to the [plugin prerequisites](plugins.md#before-first-use) or [standalone installer](installation.md#install-a-release) for their chosen connection. If the server failed to start before the file existed, ask the user to reconnect. If the tool is available, call `synod_roles` with `{}` and compare the returned roles, efforts and fallback order with the approved choices. Follow the [response format](../README.md#compact-responses) for that call.
 4. Report the saved path and which checks passed. Distinguish a saved file from a verified MCP connection. A successful lookup does not confirm access to a model.
