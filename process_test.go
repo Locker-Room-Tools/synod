@@ -148,28 +148,7 @@ func TestSynodProcess(t *testing.T) {
 
 	t.Run("default tool discovery and calls", func(t *testing.T) {
 		ctx, session := startClient(t, command(home))
-		tools, err := session.ListTools(ctx, nil)
-		if err != nil {
-			t.Fatal(err)
-		}
-		if len(tools.Tools) != 1 {
-			t.Fatalf("tools = %v, want exactly one", tools.Tools)
-		}
-		tool := tools.Tools[0]
-		if tool.Name != "synod_roles" || tool.Annotations == nil || !tool.Annotations.ReadOnlyHint {
-			t.Fatalf("want read-only synod_roles, got %+v", tool)
-		}
-		schema, err := json.Marshal(tool.InputSchema)
-		if err != nil {
-			t.Fatal(err)
-		}
-		var fields map[string]any
-		if err := json.Unmarshal(schema, &fields); err != nil {
-			t.Fatal(err)
-		}
-		if fields["type"] != "object" || fields["additionalProperties"] != false || tool.OutputSchema != nil {
-			t.Fatalf("unexpected tool schemas: input %s, output %v", schema, tool.OutputSchema)
-		}
+		listCatalogTool(t, ctx, session)
 		assertCatalogJSON(t, callCatalog(t, ctx, session), roadmapCatalog)
 		result, err := session.CallTool(ctx, &mcp.CallToolParams{
 			Name:      "synod_roles",
@@ -179,6 +158,73 @@ func TestSynodProcess(t *testing.T) {
 			t.Fatalf("unexpected success for extra arguments: %+v", result)
 		}
 		assertCatalogJSON(t, callCatalog(t, ctx, session), roadmapCatalog)
+	})
+
+	t.Run("compact discovery and reload", func(t *testing.T) {
+		compactHome := filepath.Join(root, "compact-home")
+		configPath := filepath.Join(compactHome, ".config", "synod", "synod.toml")
+		reordered, err := os.ReadFile(filepath.Join("testdata", "compact", "reordered.toml"))
+		if err != nil {
+			t.Fatal(err)
+		}
+		example, err := os.ReadFile("synod.example.toml")
+		if err != nil {
+			t.Fatal(err)
+		}
+		writeConfig(t, configPath, string(reordered), 0o600)
+		ctx, session := startClient(t, command(compactHome, "--compact"))
+		defaultCtx, defaultSession := startClient(t, command(compactHome))
+		compactDescription := listCatalogTool(t, ctx, session).Description
+		defaultDescription := listCatalogTool(t, defaultCtx, defaultSession).Description
+		if !strings.Contains(compactDescription, "choice_indices") ||
+			defaultDescription != "Read the configured roles and their ordered model preferences." {
+			t.Fatalf("unexpected descriptions: compact %q, default %q", compactDescription, defaultDescription)
+		}
+		result, err := session.CallTool(ctx, &mcp.CallToolParams{
+			Name:      "synod_roles",
+			Arguments: map[string]string{"format": "indexed"},
+		})
+		if err == nil && !result.IsError {
+			t.Fatalf("unexpected success for format argument: %+v", result)
+		}
+
+		original := callCatalog(t, ctx, session)
+		v1 := callCatalog(t, defaultCtx, defaultSession)
+		if !strings.Contains(original, `"choices":`) || strings.Contains(v1, `"role_fields":`) {
+			t.Fatalf("expected indexed and v1 catalogs, got %s and %s", original, v1)
+		}
+		if !reflect.DeepEqual(decodeCatalogText(t, original), decodeCatalogText(t, v1)) {
+			t.Fatalf("indexed and v1 differ: %s and %s", original, v1)
+		}
+
+		writeConfig(t, configPath, "[roles.invalid]\npreferences = [{model=42}]", 0o600)
+		assertStartupFailure(t, command(compactHome, "reload"), configPath, "model")
+		if got := callCatalog(t, ctx, session); got != original {
+			t.Fatalf("rejected reload changed indexed response to %s", got)
+		}
+
+		writeConfig(t, configPath, string(example), 0o600)
+		if got := callCatalog(t, ctx, session); got != original {
+			t.Fatalf("unsignaled edit changed indexed response to %s", got)
+		}
+		runReload(t, command(compactHome, "reload"))
+		writeConfig(t, configPath, string(reordered), 0o600)
+		assertReloadError(t, ctx, session)
+
+		writeConfig(t, configPath, string(example), 0o600)
+		runReload(t, command(compactHome, "reload"))
+		inline := callCatalog(t, ctx, session)
+		v1 = callCatalog(t, defaultCtx, defaultSession)
+		if !strings.Contains(inline, `"role_fields":["name","preferences"`) ||
+			strings.Contains(inline, `"choices":`) || strings.Contains(v1, `"role_fields":`) {
+			t.Fatalf("expected inline and v1 catalogs, got %s and %s", inline, v1)
+		}
+		if !reflect.DeepEqual(decodeCatalogText(t, inline), decodeCatalogText(t, v1)) {
+			t.Fatalf("inline and v1 differ: %s and %s", inline, v1)
+		}
+		if got := callCatalog(t, ctx, session); got != inline {
+			t.Fatalf("repeated response = %s, want identical inline response %s", got, inline)
+		}
 	})
 
 	t.Run("absolute override without home", func(t *testing.T) {
@@ -321,6 +367,33 @@ func TestSynodProcess(t *testing.T) {
 			t.Errorf("existing symlink changed: %q, %v", link, err)
 		}
 	})
+}
+
+func listCatalogTool(t *testing.T, ctx context.Context, session *mcp.ClientSession) *mcp.Tool {
+	t.Helper()
+	tools, err := session.ListTools(ctx, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(tools.Tools) != 1 {
+		t.Fatalf("tools = %v, want exactly one", tools.Tools)
+	}
+	tool := tools.Tools[0]
+	if tool.Name != "synod_roles" || tool.Annotations == nil || !tool.Annotations.ReadOnlyHint {
+		t.Fatalf("want read-only synod_roles, got %+v", tool)
+	}
+	schema, err := json.Marshal(tool.InputSchema)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var fields map[string]any
+	if err := json.Unmarshal(schema, &fields); err != nil {
+		t.Fatal(err)
+	}
+	if len(fields) != 2 || fields["type"] != "object" || fields["additionalProperties"] != false || tool.OutputSchema != nil {
+		t.Fatalf("unexpected tool schemas: input %s, output %v", schema, tool.OutputSchema)
+	}
+	return tool
 }
 
 func startClient(t *testing.T, cmd *exec.Cmd) (context.Context, *mcp.ClientSession) {
