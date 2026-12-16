@@ -1,10 +1,10 @@
 # Install and maintain Synod
 
-The release channel is planned. Until a stable release is available, follow [Build from source](../README.md#build-from-source). Development builds report `dev` and cannot update themselves.
+Synod publishes standalone binaries for macOS, Linux and Windows on arm64 and amd64. To compile a development copy, see [Build from source](../README.md#build-from-source). Development builds report `dev` and cannot update themselves.
 
 ## Install a release
 
-Once a release exists, run the script from a trusted checkout. It downloads the latest stable binary and `checksums.txt` from [Locker-Room-Tools/synod](https://github.com/Locker-Room-Tools/synod/releases), checks the SHA-256 digest and refuses to replace an existing destination.
+Download **Source code (zip)** from the [latest GitHub release](https://github.com/Locker-Room-Tools/synod/releases/latest) and extract it, or use a trusted checkout. From the project root, run the installer for your platform. It downloads the latest stable binary and `checksums.txt`, verifies the SHA-256 digest and refuses to overwrite an existing destination.
 
 | Platform | Command | Installed path |
 | --- | --- | --- |
@@ -13,7 +13,35 @@ Once a release exists, run the script from a trusted checkout. It downloads the 
 
 The shell script requires curl and either sha256sum or shasum. Use ordinary directories for `.local` and `.local/bin`. The scripts leave your shell profile and configuration alone.
 
-Run `synod config path` to locate the configuration. If it does not exist, create its parent directory and copy [synod.example.toml](../synod.example.toml) to the printed path. Edit the placeholder models. Register the installed path as the MCP command. For example, on macOS and Linux run `codex mcp add synod -- "$HOME/.local/bin/synod"`.
+## Configure roles and connect Codex
+
+Run the commands for your platform from the same directory. They print the installed version, copy [synod.example.toml](../synod.example.toml) only if the configuration is missing, and register the installed binary with Codex.
+
+### macOS and Linux
+
+```sh
+bin="$HOME/.local/bin/synod"
+"$bin" version
+config=$("$bin" config path)
+mkdir -p "$(dirname "$config")"
+cp -n synod.example.toml "$config"
+codex mcp add synod -- "$bin"
+```
+
+### Windows (PowerShell 7+)
+
+```powershell
+$bin = Join-Path $HOME '.local\bin\synod.exe'
+& $bin version
+$config = & $bin config path
+if (-not (Test-Path -LiteralPath $config)) {
+    [IO.Directory]::CreateDirectory((Split-Path -Parent $config)) | Out-Null
+    [IO.File]::Copy((Resolve-Path .\synod.example.toml).Path, $config)
+}
+codex mcp add synod -- $bin
+```
+
+Edit `$config` to replace the example models with your own choices. Start a new Codex session and ask the lead to call `synod_roles` with `{}`. Check the role names and fallback order against your file.
 
 ## Maintain an installation
 

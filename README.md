@@ -6,7 +6,7 @@ Synod is a local MCP server for sharing model preferences across coding agents. 
 
 ## Installation
 
-Build from source until the first [GitHub release](https://github.com/Locker-Room-Tools/synod/releases) is published. The [release installation guide](docs/installation.md) covers the bootstrap scripts, self-update and cleanup.
+Install the [latest stable release](https://github.com/Locker-Room-Tools/synod/releases/latest) on macOS, Linux or Windows (arm64 and amd64). Follow the [installation guide](docs/installation.md) to verify the binary, configure roles and connect Codex. The installers run without administrator privileges or a Go toolchain.
 
 ### Build from source
 
@@ -21,7 +21,7 @@ cp -n synod.example.toml "$config"
 
 Edit `~/.config/synod/synod.toml` to match your subscriptions. The example uses placeholder model names. The copy command preserves an existing file.
 
-### Connect Codex
+### Connect a source build to Codex
 
 Register the executable with the Codex CLI, then start a new session in Codex Desktop.
 
