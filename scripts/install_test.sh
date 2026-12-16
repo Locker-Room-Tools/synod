@@ -24,52 +24,82 @@ set -eu
 while [ "$1" != --output ]; do shift; done
 case "$3" in
     https://github.com/Locker-Room-Tools/synod/releases/latest/download/checksums.txt) cp "$HOME/manifest" "$2" ;;
-    https://github.com/Locker-Room-Tools/synod/releases/latest/download/"$ASSET") cp "$HOME/payload" "$2"
-        if [ "${INTERRUPT:-0}" = 1 ]; then echo 'transfer interrupted' >&2; exit 18; fi ;;
+    https://github.com/Locker-Room-Tools/synod/releases/latest/download/"$ASSET")
+        cp "$HOME/payload" "$2"
+        if [ "${INTERRUPT:-0}" = 1 ]; then echo 'transfer interrupted' >&2; exit 18; fi
+        if [ "${UNSAFE_TARGET:-0}" = 1 ]; then
+            ln -s "$HOME/unrelated" "$HOME/.local/bin/synod"
+        fi
+        if [ -n "${CLIENT:-}" ]; then
+            touch "$HOME/$CLIENT.ready"
+            attempts=0
+            until [ -f "$HOME/one.ready" ] && [ -f "$HOME/two.ready" ]; do
+                [ "$attempts" -lt 10 ] || exit 1
+                attempts=$((attempts + 1))
+                sleep 1
+            done
+        fi ;;
     *) exit 1 ;;
 esac
 STUB
 chmod +x "$root/uname" "$root/curl"
 
 reject() {
-    if sh "$installer" > "$root/log" 2>&1; then
+    expected=$1
+    shift
+    if "$@" > "$root/out" 2> "$root/err"; then
         echo 'Unexpected installation success' >&2
         exit 1
     fi
-    grep -F "$1" "$root/log" >/dev/null || { cat "$root/log" >&2; exit 1; }
+    [ ! -s "$root/out" ]
+    grep -F "$expected" "$root/err" >/dev/null || { cat "$root/err" >&2; exit 1; }
 }
 
 export ASSET=synod-linux-arm64
 printf 'abc' > "$HOME/payload"
 hash=ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad
 printf '%s  %s\n' "$hash" "$ASSET" > "$HOME/manifest"
-(CPU=sparc reject "Unsupported CPU")
-(SYSTEM=Unknown reject "requires macOS or Linux")
+(CPU=sparc reject "Unsupported CPU" sh "$installer")
+(SYSTEM=Unknown reject "requires macOS or Linux" sh "$installer")
 ln -s "$root" "$HOME/.local"
-reject "symbolic links"
+reject "symbolic links" sh "$installer"
 unlink "$HOME/.local"
-(INTERRUPT=1 reject "transfer interrupted")
+(INTERRUPT=1 reject "transfer interrupted" sh "$installer")
 [ ! -e "$target" ]
 [ -z "$(ls -A "$HOME/.local/bin")" ]
+mkdir "$HOME/unrelated"
+(UNSAFE_TARGET=1 reject "already exists" sh "$installer")
+[ -L "$target" ]
+[ -z "$(ls -A "$HOME/unrelated")" ]
+unlink "$target"
+[ -z "$(ls -A "$HOME/.local/bin")" ]
+receipt="$HOME/.local/bin/.synod-installed-$hash"
+ln -s "$HOME/unrelated" "$receipt"
+reject "Cannot record Synod installation" sh "$installer"
+[ -L "$receipt" ]
+[ -z "$(ls -A "$HOME/unrelated")" ]
+[ ! -e "$target" ]
+unlink "$receipt"
 printf 'corrupt' > "$HOME/payload"
-reject "Invalid SHA-256"
+reject "Invalid SHA-256" sh "$installer"
 printf 'abc' > "$HOME/payload"
 printf '%s  %s\n' "$hash" "$ASSET" >> "$HOME/manifest"
-reject "Invalid SHA-256"
+reject "Invalid SHA-256" sh "$installer"
 [ ! -e "$target" ]
 printf '%s  %s\n' "$hash" "$ASSET" > "$HOME/manifest"
 ln -s "$config" "$target"
-reject "already exists"
+reject "already exists" sh "$installer"
 [ -L "$target" ]
 unlink "$target"
 printf 'unmanaged' > "$target"
-reject "already exists"
+reject "already exists" sh "$installer"
 [ "$(cat "$target")" = unmanaged ]
 unlink "$target"
 sh "$installer"
 [ -x "$target" ]
+[ ! -L "$receipt" ] && [ -f "$receipt" ] && [ ! -s "$receipt" ]
 cmp "$HOME/payload" "$target"
-reject "already exists"
+reject "already exists" sh "$installer"
 unlink "$target"
 export ASSET=synod-darwin-arm64
 printf '%s  %s\n' "$hash" "$ASSET" > "$HOME/manifest"
@@ -102,9 +132,9 @@ else
 fi
 export ASSET=synod-linux-amd64 CPU=x86_64 SYSTEM=Linux
 printf '%s  %s\n' "${hash%% *}" "$ASSET" > "$HOME/manifest"
-"$plugin/launch" > "$root/one" &
+CLIENT=one "$plugin/launch" > "$root/one" &
 first=$!
-"$plugin/launch" > "$root/two" &
+CLIENT=two "$plugin/launch" > "$root/two" &
 second=$!
 wait "$first"
 wait "$second"
@@ -112,7 +142,12 @@ cmp "$root/one" "$root/two"
 [ "$(cat "$root/one")" = '{"fixture":true}' ]
 [ -f "$HOME/.local/bin/.synod-installed-${hash%% *}" ]
 printf '#!/bin/sh\ntouch "%s/ran"\n' "$HOME" > "$target"
-if "$plugin/launch" > "$root/out" 2> "$root/err"; then exit 1; fi
-[ ! -s "$root/out" ]
+reject 'Unverified Synod' "$plugin/launch"
 [ ! -e "$HOME/ran" ]
-grep -F 'Unverified' "$root/err" >/dev/null
+mv "$target" "$target.legacy"
+"$plugin/launch" > "$root/migrated"
+cmp "$root/one" "$root/migrated"
+cmp "$HOME/payload" "$target"
+grep -F '/ran' "$target.legacy" >/dev/null
+[ ! -e "$HOME/ran" ]
+[ "$(cat "$config")" = preserve ]

@@ -17,12 +17,15 @@ $asset = Get-SynodAsset ([Runtime.InteropServices.RuntimeInformation]::OSArchite
 
 $dir = Join-Path $env:USERPROFILE '.local/bin'
 $target = Join-Path $dir 'synod.exe'
-foreach ($parent in @((Join-Path $env:USERPROFILE '.local'), $dir)) {
-    $entry = Get-Item -LiteralPath $parent -Force -ErrorAction SilentlyContinue
-    if ($entry -and ($entry.Attributes -band [IO.FileAttributes]::ReparsePoint)) {
-        throw 'Synod installation directories must not be symbolic links.'
+function Assert-InstallationDirectory {
+    foreach ($parent in @((Join-Path $env:USERPROFILE '.local'), $dir)) {
+        $entry = Get-Item -LiteralPath $parent -Force -ErrorAction SilentlyContinue
+        if ($entry -and ($entry.Attributes -band [IO.FileAttributes]::ReparsePoint)) {
+            throw 'Synod installation directories must not be symbolic links.'
+        }
     }
 }
+Assert-InstallationDirectory
 
 function Test-Receipt([string]$Path) {
     $file = Get-Item -LiteralPath $Path -Force -ErrorAction SilentlyContinue
@@ -60,9 +63,10 @@ if (Get-Item -LiteralPath $target -Force -ErrorAction SilentlyContinue) {
 }
 
 [void][IO.Directory]::CreateDirectory($dir)
-$stage = Join-Path $dir ([IO.Path]::GetRandomFileName())
+$stage = Join-Path $dir ".synod-install-$([guid]::NewGuid().ToString('N'))"
+$lock = Join-Path $dir '.synod-maintenance.lock'
+[void][IO.Directory]::CreateDirectory($stage)
 $base = 'https://github.com/Locker-Room-Tools/synod/releases/latest/download'
-$stream = [IO.File]::Open($stage, [IO.FileMode]::CreateNew, [IO.FileAccess]::Write, [IO.FileShare]::None)
 try {
     $manifest = (Invoke-WebRequest -UseBasicParsing -Uri "$base/checksums.txt" -TimeoutSec 120).Content
     if ($manifest -is [byte[]]) { $manifest = [Text.Encoding]::UTF8.GetString($manifest) }
@@ -71,27 +75,52 @@ try {
     if ($entries.Count -ne 1) { throw "Expected one SHA-256 checksum for $asset." }
     $payload = (Invoke-WebRequest -UseBasicParsing -Uri "$base/$asset" -TimeoutSec 120).Content
     if ($payload -isnot [byte[]]) { throw "Invalid release asset for $asset." }
-    $stream.Write($payload, 0, $payload.Length)
-    $stream.Dispose()
-    $digest = (Get-FileHash -LiteralPath $stage -Algorithm SHA256).Hash.ToLowerInvariant()
-    if ((Get-Item -LiteralPath $stage).Length -eq 0 -or
-        $digest -cne $entries[0].Substring(0, 64)) {
+    Assert-InstallationDirectory
+    $binary = Join-Path $stage 'synod.exe'
+    [IO.File]::WriteAllBytes($binary, $payload)
+    $digest = (Get-FileHash -LiteralPath $binary -Algorithm SHA256).Hash.ToLowerInvariant()
+    if ($payload.Length -eq 0 -or $digest -cne $entries[0].Substring(0, 64)) {
         throw "Invalid SHA-256 checksum for $asset."
     }
-    $receipt = Join-Path $dir ".synod-installed-$digest"
-    try {
-        [IO.File]::Open($receipt, [IO.FileMode]::CreateNew, [IO.FileAccess]::Write, [IO.FileShare]::Read).Dispose()
-    } catch [IO.IOException] {
-        if (!(Test-Receipt $receipt)) { throw }
+
+    # Moving the staging directory reserves the same lock as the updater.
+    for ($attempt = 0; ; $attempt++) {
+        try {
+            [IO.Directory]::Move($stage, $lock)
+            $stage = $lock
+            break
+        } catch [IO.IOException] {
+            $entry = Get-Item -LiteralPath $lock -Force -ErrorAction SilentlyContinue
+            if ($attempt -ge 15 -or ($entry -and ($entry -isnot [IO.DirectoryInfo] -or
+                ($entry.Attributes -band [IO.FileAttributes]::ReparsePoint)))) {
+                throw "Cannot lock Synod installation at $lock. Retry after installation or maintenance finishes."
+            }
+            Start-Sleep -Milliseconds 200
+        }
     }
-    try {
-        [IO.File]::Move($stage, $target)
-    } catch [IO.IOException] {
-        if (!$Launch -or ![IO.File]::Exists($target)) { throw }
+
+    # A previous installer may have finished while this download was in flight.
+    if (Get-Item -LiteralPath $target -Force -ErrorAction SilentlyContinue) {
+        if (!$Launch) { throw "$target already exists. Use synod update for a managed installation." }
+    } else {
+        $receipt = Join-Path $dir ".synod-installed-$digest"
+        $createdReceipt = $false
+        try {
+            [IO.File]::Open($receipt, [IO.FileMode]::CreateNew, [IO.FileAccess]::Write, [IO.FileShare]::Read).Dispose()
+            $createdReceipt = $true
+        } catch [IO.IOException] {
+            if (!(Test-Receipt $receipt)) { throw }
+        }
+        try {
+            [IO.File]::Move((Join-Path $stage 'synod.exe'), $target)
+        } catch {
+            if ($createdReceipt) { [IO.File]::Delete($receipt) }
+            throw
+        }
     }
 } finally {
-    $stream.Dispose()
-    [IO.File]::Delete($stage)
+    [IO.File]::Delete((Join-Path $stage 'synod.exe'))
+    [IO.Directory]::Delete($stage)
 }
 if ($Launch) { Start-Synod }
 Write-Output "Installed Synod at $target"
