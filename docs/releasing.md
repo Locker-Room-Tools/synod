@@ -26,7 +26,7 @@ git apply "$out/plugin.patch"
 git diff -- plugins/synod
 ```
 
-With both plugin inputs empty, CI checks versions without generating a patch. PRs compare the proposed package with the target branch. A change to `plugins/synod/` or either marketplace entry requires a higher version in **both** manifests. A plugin-only promotion goes through reviewed branches to `main`. Clients receive it when they refresh their marketplace and plugin. To roll back, promote the previous contents under a higher plugin version.
+With both plugin inputs empty, CI checks versions without generating a patch. PRs compare the proposed package with the target branch. A change to `plugins/synod/` or either marketplace entry requires a higher version in **both** manifests. A plugin-only promotion goes through reviewed branches to `main`, the stable marketplace branch for both clients. It needs no Git tag or binary publication. Each client fetches the promoted version during its own [marketplace and plugin refresh](plugins.md#refresh-a-plugin). To roll back, promote the previous contents under a higher plugin version and keep the shared executable at its installed version.
 
 ## Cut a binary release
 
