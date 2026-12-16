@@ -78,6 +78,16 @@ jobs:
           test ! -s "$RUNNER_TEMP/gofmt.txt"
       - run: go vet ./...
       - run: go build ./...
+      - name: Cross-compile Synod for macOS (amd64 and arm64)
+        if: runner.os == 'Linux' && github.event_name == 'pull_request' && github.base_ref == 'dev'
+        shell: bash
+        env:
+          CGO_ENABLED: '0'
+          GOOS: darwin
+        run: |
+          for arch in amd64 arm64; do
+            GOARCH="$arch" go build -trimpath -o "$RUNNER_TEMP/synod-darwin-$arch" .
+          done
       - run: go test -race -count=1 ./...
         env:
           SYNOD_REQUIRE_RELEASE_FIXTURES: '1'
@@ -164,7 +174,7 @@ jobs:
   macos:
     name: Test (macos-latest)
     needs: scope
-    if: needs.scope.outputs.docs_only != 'true'
+    if: github.event_name != 'pull_request' || github.base_ref != 'dev'
     runs-on: macos-latest
     steps: *tests
 
