@@ -1,8 +1,9 @@
-<p align="center">
-  <img src="docs/synod.svg" width="92" height="92" alt="">
-</p>
-
-<h1 align="center">Synod</h1>
+<h1 align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="assets/brand/synod-lockup-dark.svg">
+    <img src="assets/brand/synod-lockup.svg" width="288" alt="Synod">
+  </picture>
+</h1>
 
 <p align="center">
   One list of model preferences for your coding agents.
