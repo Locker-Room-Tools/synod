@@ -50,6 +50,7 @@ Use the full executable path if you only need the tool or manage the binary your
 | --- | --- |
 | Codex | `codex mcp add synod -- "$bin"` |
 | Claude Code | `claude mcp add --scope user --transport stdio synod -- "$bin"` |
+| [OpenCode 2.3](docs/agents.md#opencode) | `opencode mcp add synod --global -- "$bin"` |
 
 ### Check the connection
 
