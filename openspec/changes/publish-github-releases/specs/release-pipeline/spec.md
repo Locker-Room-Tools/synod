@@ -7,7 +7,15 @@ Check contributions and publish complete, verifiable Synod releases for installe
 ## ADDED Requirements
 
 ### Requirement: Pull request checks
-Pull requests targeting dev or main SHALL run formatting, Go vet, build, tests and installer checks with read-only repository access. These jobs SHALL NOT publish assets or receive release credentials.
+Pull requests targeting `dev`, `main` or `release/*` SHALL run formatting, Go vet, build, tests and installer checks with read-only repository access. These jobs SHALL NOT publish assets or receive release credentials. CI SHALL validate any source or target branch under `release/` against `release/vMAJOR.MINOR.PATCH`.
+
+#### Scenario: Release branch naming
+- **WHEN** a pull request from `release/v0.0.1` targets `main`
+- **THEN** the branch name passes validation and only CI runs
+
+#### Scenario: Invalid release branch
+- **WHEN** a pull request from `release/v0.0.1-rc.1` targets `main`
+- **THEN** the release branch check fails
 
 #### Scenario: An external contribution fails a test
 - **WHEN** a pull request contains a failing test
