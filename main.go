@@ -17,7 +17,8 @@ var version = "dev"
 
 func main() {
 	args := os.Args[1:]
-	action := serve
+	var compact bool
+	action := func(path string) error { return serve(path, compact) }
 	name := "synod"
 	if len(args) > 0 {
 		switch args[0] {
@@ -47,13 +48,20 @@ func main() {
 	}
 	flags := flag.NewFlagSet(name, flag.ContinueOnError)
 	flags.Usage = func() {
-		fmt.Fprintf(os.Stderr, "Usage: %s [--config <path>]\n", name)
+		usage := " [--config <path>]"
+		if name == "synod" {
+			usage += " [--compact]"
+		}
+		fmt.Fprintln(os.Stderr, "Usage: "+name+usage)
 		if name == "synod" {
 			fmt.Fprintln(os.Stderr, "Commands: config path [--config <path>], reload [--config <path>], version, update, cleanup")
 		}
 		flags.PrintDefaults()
 	}
 	config := flags.String("config", "", "TOML configuration path (default ~/.config/synod/synod.toml)")
+	if name == "synod" {
+		flags.BoolVar(&compact, "compact", false, "Adaptively encode role catalog responses")
+	}
 	if err := flags.Parse(args); err != nil {
 		if errors.Is(err, flag.ErrHelp) {
 			return
@@ -64,7 +72,11 @@ func main() {
 		fmt.Fprintln(os.Stderr, "synod: unexpected positional arguments (use --config <path>)")
 		os.Exit(2)
 	}
-	if flags.NFlag() == 0 {
+	configured := false
+	flags.Visit(func(option *flag.Flag) {
+		configured = configured || option.Name == "config"
+	})
+	if !configured {
 		home, err := os.UserHomeDir()
 		if err != nil {
 			fmt.Fprintf(os.Stderr, "synod: find home directory for the default configuration: %v (use --config <path>)\n", err)
@@ -91,20 +103,24 @@ func printConfigPath(path string) error {
 	return err
 }
 
-func serve(path string) error {
+func serve(path string, compact bool) error {
 	// An existing marker predates this process; startup always reads the selected file.
 	marker, _ := readReloadMarker(path + reloadSuffix)
-	text, err := loadSnapshot(path, nil)
+	text, err := loadSnapshot(path, nil, compact)
 	if err != nil {
 		return err
 	}
-	cache := catalogCache{path: path, text: text, marker: marker}
+	cache := catalogCache{path: path, text: text, marker: marker, compact: compact}
+	description := "Read the configured roles and their ordered model preferences."
+	if compact {
+		description = "Read ordered role preferences. For rows use role_fields and preference_fields. choice_indices index choices from zero. Missing trailing fields are absent."
+	}
 	openWorld := false
 
 	server := mcp.NewServer(&mcp.Implementation{Name: "synod", Version: version}, nil)
 	mcp.AddTool(server, &mcp.Tool{
 		Name:        "synod_roles",
-		Description: "Read the configured roles and their ordered model preferences.",
+		Description: description,
 		InputSchema: map[string]any{
 			"type":                 "object",
 			"additionalProperties": false,
