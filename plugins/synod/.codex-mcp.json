@@ -1,0 +1,9 @@
+{
+  "mcpServers": {
+    "synod": {
+      "command": "./launch",
+      "cwd": ".",
+      "startup_timeout_sec": 270
+    }
+  }
+}

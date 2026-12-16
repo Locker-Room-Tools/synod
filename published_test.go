@@ -45,7 +45,7 @@ func TestPublishedUpgrade(t *testing.T) {
 	if runtime.GOOS == "windows" {
 		script = "install.ps1"
 	}
-	source, err := os.ReadFile(filepath.Join("scripts", script))
+	source, err := os.ReadFile(filepath.Join("plugins", "synod", script))
 	if err != nil {
 		t.Fatal(err)
 	}
