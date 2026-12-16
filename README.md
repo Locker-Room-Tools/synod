@@ -1,8 +1,8 @@
 # Synod
 
-Synod gives your coding agents a shared set of model preferences. Define which models you trust for implementation, review or any other role in one portable TOML file.
+Synod is a local MCP server for sharing model preferences across coding agents. Define your own roles in TOML and rank models by provider and reasoning effort. Your lead agent reads the catalog in one call and decides what to delegate.
 
-[Roadmap](ROADMAP.md) · [Design decisions](#design-decisions)
+[Configuration example](#example) · [Installation](docs/installation.md) · [Roadmap](ROADMAP.md) · [Security](SECURITY.md) · [MIT](LICENSE)
 
 ## Installation
 
@@ -14,8 +14,9 @@ Build with Go 1.25 or newer. From the repository root, run the following in a PO
 
 ```sh
 go build -o synod .
-mkdir -p "$HOME/.config/synod"
-cp -n synod.example.toml "$HOME/.config/synod/synod.toml"
+config="$(./synod config path)"
+mkdir -p "$(dirname "$config")"
+cp -n synod.example.toml "$config"
 ```
 
 Edit `~/.config/synod/synod.toml` to match your subscriptions. The example uses placeholder model names. The copy command preserves an existing file.
@@ -32,7 +33,18 @@ For a separate configuration, use `codex mcp add synod -- "$PWD/synod" --config 
 
 Ask the lead to call `synod_roles` with `{}` and check the returned roles. If startup fails, run the configured command directly. A valid server waits for MCP input. A configuration error goes to stderr and stops startup. See the [suggested standing instruction](ROADMAP.md#suggested-standing-instruction) for regular use.
 
-## Find your configuration
+## Commands
+
+| Command | Result |
+| --- | --- |
+| `synod` | Start the MCP server over stdio. |
+| `synod config path` | Print the selected configuration path. |
+| `synod reload` | Validate edits and signal running servers. |
+| `synod version` | Show the build version. |
+| `synod update` | Check GitHub Releases and update a managed installation. |
+| `synod cleanup` | Remove verified backups of inactive versions. |
+
+### Find your configuration
 
 Run `synod config path` to print the absolute path, even before the file exists. To check a client override, pass the same argument to the command, for example `synod config path --config ./team.toml`. Relative paths use the current working directory. Edit the file with your preferred editor.
 
