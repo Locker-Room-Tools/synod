@@ -47,7 +47,7 @@ See the [manual workflow trial](openspec/changes/archive/2026-12-16-add-role-cat
 
 Local SQLite history could later help a user compare outcomes by project, role, actual provider, model and effort. Useful signals include elapsed time, retries, usage, rework, automated checks and the lead's verdict. Keep prompts, source code and secrets out of that history. Any adaptive ranking would need enough comparable observations to justify changing the user's order.
 
-V1 uses plain JSON and collects no statistics. Evaluate a compact response after the first release. Compare positional rows with shared field names and optional model and effort tables, following the [Synapse response format](https://github.com/Locker-Room-Tools/synapse/blob/99a123c2e5140d0a485561ecb0b9ba2f325f803b/docs/tools.md#L116-L131).
+V1 uses plain JSON and collects no statistics. The optional [compact mode](README.md#compact-responses) compares v1 objects, inline rows and a response-local table of model and effort pairs. The [Synapse response format](https://github.com/Locker-Room-Tools/synapse/blob/99a123c2e5140d0a485561ecb0b9ba2f325f803b/docs/tools.md#L116-L131) inspired the initial experiments below.
 
 Exploratory counts use `o200k_base` on minified tool text, including the field names and tables. The second fixture uses the same six roles with the same three ordered choices per role.
 
@@ -56,7 +56,7 @@ Exploratory counts use `o200k_base` on minified tool text, including the field n
 | `synod.example.toml`, 8 preferences | 192 | 153 | 151 | 158 |
 | Repeated choices, 18 preferences | 297 | 227 | 190 | 181 |
 
-Before changing the contract, measure agent selection accuracy and total tokens including tool instructions. Check that order, missing effort, empty lists and different efforts for one model survive decoding. Keep each response self-contained across reloads.
+The [compact response evaluation](openspec/changes/optimize-mcp-responses/evaluation.md) includes the decoding instructions, lead decisions and reload checks. Keep v1 as the default for clients that rely on role objects.
 
 ## V1 verification examples
 

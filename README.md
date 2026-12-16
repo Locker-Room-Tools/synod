@@ -38,6 +38,7 @@ Ask the lead to call `synod_roles` with `{}` and check the returned roles. If st
 | Command | Result |
 | --- | --- |
 | `synod` | Start the MCP server over stdio. |
+| `synod --compact` | Let the server choose a smaller [catalog response](#compact-responses) when possible. |
 | `synod config path` | Print the selected configuration path. |
 | `synod reload` | Validate edits and signal running servers. |
 | `synod version` | Show the build version. |
@@ -87,6 +88,31 @@ Disabling a provider removes it from every role without editing the lists. In th
 The server exposes a single read-only tool, `synod_roles`, through the Model Context Protocol (MCP). The lead agent reads the catalog once and uses it for both conversational requests and OpenSpec tasks.
 
 The lead decides what to delegate, checks availability and runs agents with its own tools. It might keep a feature and its DTOs together, then ask a separate agent to review the change. Synod needs only the configuration file. The lead can consult it without sending Synod any source code, task prompts or provider credentials.
+
+## Compact responses
+
+The default server returns JSON objects. For a client that understands all three formats, add `--compact` to the server arguments and restart the connection. For example, register a source build with `codex mcp add synod -- "$PWD/synod" --compact`. The client still calls `synod_roles` with `{}`.
+
+Synod chooses a format when it loads the filtered catalog. Small catalogs can keep the default format and still cost a few extra tokens for the decoding instructions. A reload can change the format, so check each response independently.
+
+- Without `role_fields`, read the usual role objects.
+- With `role_fields`, read each role as a row. Inline preferences are rows described by `preference_fields`.
+- With `choices`, follow each role's `choice_indices` in order. Indices are zero-based and refer only to the current response's `choices` table. Read those rows using `preference_fields`.
+
+For example, these roles use the same two choices in opposite orders.
+
+```json
+{
+  "role_fields": ["name", "choice_indices"],
+  "preference_fields": ["model", "effort"],
+  "choices": [["team/solver", "high"], ["local/b"]],
+  "roles": [["build", [0, 1]], ["review", [1, 0]]]
+}
+```
+
+In the inline format the `review` row would be `["review", [["local/b"], ["team/solver", "high"]]]`. A missing trailing effort or description stays absent. An empty preference list means there is no eligible candidate.
+
+To restore the default format, remove `--compact` and restart the server. No TOML changes are needed.
 
 ## Design decisions
 

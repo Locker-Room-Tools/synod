@@ -10,7 +10,7 @@ Reduce the cost of reading a catalog without changing the lead's decision. Keep 
 
 ### Compatibility
 
-Propose a server startup flag `--compact` for compatible clients after the first release. Existing launch commands keep the v1 JSON and tool description. The client still sends `{}`. Only the opt-in server needs a short description of the possible encodings. Restart without the flag to return to v1. A reload changes the catalog within the existing mode.
+Use the server startup flag `--compact` for compatible clients. Existing launch commands keep the v1 JSON and tool description. The client still sends `{}`. Only the opt-in server needs a short description of the possible encodings. Restart without the flag to return to v1. A reload changes the catalog within the existing mode.
 
 The absence of `role_fields` identifies v1. When present, it describes positional role rows. A `choices` table distinguishes indexed rows from inline rows. Each result carries all information required to decode it.
 
@@ -63,7 +63,7 @@ The examples use whitespace for readability. Actual payloads use compact JSON.
 
 Build candidates from one validated, filtered catalog. Keep the existing deterministic role order. Assign zero-based indices at first use. Drop a trailing optional column from its header if no row uses it. Omit a missing trailing value in an individual row. An explicitly empty description remains an empty string. Every role retains a preference array, including empty arrays.
 
-Evaluate once during initial snapshot construction and once per accepted refresh. Compare complete serialized candidates including headers and tables. Use an offline-calibrated deterministic estimate with a conservative margin for estimation error. Prefer v1 on a tie or uncertain savings, then inline rows over indexed rows on a tie. Avoid shipping a tokenizer just for selection. Record the estimator and margin against the benchmark before implementation.
+Evaluate once during initial snapshot construction and once per accepted refresh. Compare complete serialized candidates including headers and tables. Estimate one token per four UTF-8 bytes without rounding. Prefer inline rows over indexed rows on a tie. Keep v1 unless the winning row format saves more than 64 bytes. The [evaluation](evaluation.md) records the margin, instruction costs and limits of this estimate. No tokenizer ships with the server.
 
 Keep the chosen text with the snapshot. A successful reload replaces text and references together. A failed refresh follows the [reload contract](../reload-role-catalog/specs/role-catalog/spec.md). An index never identifies a model outside its own response.
 
