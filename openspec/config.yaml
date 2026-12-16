@@ -1,6 +1,0 @@
-schema: spec-driven
-
-context: |
-  Write all artifacts in English.
-  Synod shares user-defined model preferences with a lead agent over MCP.
-  See docs/adr/ for the decisions on role definitions and execution.
