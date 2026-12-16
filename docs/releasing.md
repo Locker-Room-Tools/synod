@@ -9,7 +9,9 @@
 
 ## Cut a release
 
-Merge the tested changes from `dev` into `main` through a pull request. Tag the reviewed commit using a stable version such as `v0.1.0`. Confirm that the tag resolves to the intended commit before pushing it.
+1. Branch from the tested `dev` commit using `release/vMAJOR.MINOR.PATCH`, for example `release/v0.0.1`. Push the branch and open a pull request into `main`. CI checks the version in the branch name. Branch pushes never publish a release.
+2. After all checks pass, use **Rebase and merge**. Bring any release fixes back to `dev` through a pull request.
+3. Fetch `origin/main` and identify the resulting commit on `main`. Rebase changes commit IDs. Tag that commit with the version from the branch name, for example `v0.0.1`. Verify the tag target and push only that tag to start the [Release workflow](../.github/workflows/release.yml).
 
 The release workflow verifies ancestry, runs tests and builds binaries for macOS, Linux and Windows on arm64 and amd64. Only the publishing job has write permission. It uploads a draft, downloads the assets and compares them against the build before publishing.
 

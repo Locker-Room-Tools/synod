@@ -3,10 +3,7 @@ set -euo pipefail
 
 tag=${1:?expected a stable tag}
 out=${2:?expected a new output directory}
-if [[ ! $tag =~ ^v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$ ]]; then
-    echo "Expected vMAJOR.MINOR.PATCH" >&2
-    exit 1
-fi
+bash "$(dirname "$0")/check-version.sh" "$tag"
 test "$(git rev-parse --verify "refs/tags/$tag^{commit}")" = "$(git rev-parse HEAD)"
 git merge-base --is-ancestor HEAD refs/remotes/origin/main
 

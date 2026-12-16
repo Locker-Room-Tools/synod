@@ -6,6 +6,7 @@ The local workflow passed actionlint and shell checks. A temporary SHA-256 repos
 
 - [ ] 1.1 Configure read-only PR checks for dev and main. Exercise formatting, vet, build, race tests and installer tests on a sample PR and verify that a failing test blocks success.
 - [x] 1.2 Verify that PR jobs use pinned actions, receive no publish credentials and cannot write releases.
+- [x] 1.3 Separate tag publication from reusable CI. Validate release branch versions and cover stable and invalid version examples.
 
 ## 2. Package and publish
 
