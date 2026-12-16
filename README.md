@@ -1,16 +1,54 @@
-# Synod
+<p align="center">
+  <img src="docs/synod.svg" width="92" height="92" alt="">
+</p>
 
-Synod is a local MCP server for sharing model preferences across coding agents. Define your own roles in TOML and rank models by provider and reasoning effort. Your lead agent reads the catalog in one call and decides what to delegate.
+<h1 align="center">Synod</h1>
 
-[Configuration example](#example) · [Installation](docs/installation.md) · [Roadmap](ROADMAP.md) · [Security](SECURITY.md) · [MIT](LICENSE)
+<p align="center">
+  One list of model preferences for your coding agents.
+</p>
 
-## Installation
+<p align="center">
+  <a href="https://github.com/Locker-Room-Tools/synod/releases/latest"><img alt="Latest release" src="https://img.shields.io/github/v/release/Locker-Room-Tools/synod?color=16796d"></a>
+  <a href="https://github.com/Locker-Room-Tools/synod/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/Locker-Room-Tools/synod/actions/workflows/ci.yml/badge.svg"></a>
+  <a href="LICENSE"><img alt="MIT license" src="https://img.shields.io/badge/license-MIT-4266a6"></a>
+</p>
 
-Install the [latest stable release](https://github.com/Locker-Room-Tools/synod/releases/latest) on macOS, Linux or Windows (arm64 and amd64). Follow the [installation guide](docs/installation.md) to verify the binary, configure roles and connect Codex. The installers run without administrator privileges or a Go toolchain.
+Synod is a local MCP server. Define roles such as implementation and review in TOML, then rank the models and reasoning efforts you prefer for each. Codex and Claude Code can read the same catalog in one call. Your lead agent decides when to delegate and which available model to launch.
+
+[Quick start](#quick-start) · [Example](#example) · [Agent instructions](docs/agents.md) · [Commands](#commands) · [Contributing](CONTRIBUTING.md) · [Security](SECURITY.md)
+
+## Quick start
+
+Download **Source code (zip)** from the [latest release](https://github.com/Locker-Room-Tools/synod/releases/latest) and extract it. The installers verify the binary checksum and leave existing configurations alone. Supported platforms include macOS, Linux and Windows on amd64 and arm64.
+
+For macOS or Linux, open the extracted folder in a terminal and run the following. On Windows, use the [PowerShell instructions](docs/installation.md#windows-powershell-7).
+
+```sh
+sh scripts/install.sh
+bin="$HOME/.local/bin/synod"
+"$bin" version
+config=$("$bin" config path)
+mkdir -p "$(dirname "$config")"
+cp -n synod.example.toml "$config"
+```
+
+Replace the placeholder models in `~/.config/synod/synod.toml` with identifiers your client can use. Register the server in your preferred client.
+
+| Client | Command |
+| --- | --- |
+| Codex | `codex mcp add synod -- "$bin"` |
+| Claude Code | `claude mcp add --scope user --transport stdio synod -- "$bin"` |
+
+Start a fresh session and try this prompt.
+
+> Call Synod's `synod_roles` with `{}`. Which model and effort would you use for review? Show the fallback order without starting any agents.
+
+With the [sample file](synod.example.toml), review starts with `primary/reasoner` at `xhigh`, followed by `local/reviewer`. The disabled provider is absent. See [agent instructions](docs/agents.md) to make the check part of regular work.
 
 ### Build from source
 
-Build with Go 1.25 or newer. From the repository root, run the following in a POSIX shell.
+Use an up-to-date Go toolchain (minimum language version 1.25). From the repository root, run the following in a POSIX shell.
 
 ```sh
 go build -o synod .
@@ -31,7 +69,7 @@ codex mcp add synod -- "$PWD/synod"
 
 For a separate configuration, use `codex mcp add synod -- "$PWD/synod" --config /absolute/path/to/synod.toml` instead. Synod reads only the selected file.
 
-Ask the lead to call `synod_roles` with `{}` and check the returned roles. If startup fails, run the configured command directly. A valid server waits for MCP input. A configuration error goes to stderr and stops startup. See the [suggested standing instruction](ROADMAP.md#suggested-standing-instruction) for regular use.
+Ask the lead to call `synod_roles` with `{}` and check the returned roles. If startup fails, run the configured command directly. A valid server waits for MCP input. A configuration error goes to stderr and stops startup. See the [installation guide](docs/installation.md) for updates and backup cleanup.
 
 ## Commands
 
@@ -114,7 +152,9 @@ In the inline format the `review` row would be `["review", [["local/b"], ["team/
 
 To restore the default format, remove `--compact` and restart the server. No TOML changes are needed.
 
-## Design decisions
+## Project
+
+[Roadmap](ROADMAP.md) · [Release guide](docs/releasing.md) · [MIT license](LICENSE)
 
 - [Why the lead controls execution](docs/adr/0001-lead-controls-execution.md)
 - [Why users define the roles](docs/adr/0002-user-defined-roles.md)
