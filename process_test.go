@@ -148,6 +148,10 @@ func TestSynodProcess(t *testing.T) {
 
 	t.Run("default tool discovery and calls", func(t *testing.T) {
 		ctx, session := startClient(t, command(home))
+		guidance := session.InitializeResult().Instructions
+		if !strings.Contains(guidance, "synod_roles") || !strings.Contains(guidance, "never authorizes") {
+			t.Fatalf("missing delegation guidance: %q", guidance)
+		}
 		listCatalogTool(t, ctx, session)
 		assertCatalogJSON(t, callCatalog(t, ctx, session), roadmapCatalog)
 		result, err := session.CallTool(ctx, &mcp.CallToolParams{
@@ -317,6 +321,10 @@ func TestSynodProcess(t *testing.T) {
 		})
 		assertCatalogJSON(t, callCatalog(t, independentCtx, independent), roadmapCatalog)
 
+		writeConfig(t, shared, "[updates]\ninterval = '0s'", 0o600)
+		assertStartupFailure(t, command(home, "reload", "--config", "shared.toml"), "shared.toml", "updates.interval")
+		assertCatalogJSON(t, callCatalog(t, firstCtx, first), editedCatalog)
+
 		writeConfig(t, shared, "[roles.invalid]\npreferences = [{model=42}]", 0o600)
 		assertStartupFailure(t, command(home, "reload", "--config", "shared.toml"), "shared.toml", "model")
 		assertCatalogJSON(t, callCatalog(t, firstCtx, first), editedCatalog)
@@ -401,7 +409,9 @@ func startClient(t *testing.T, cmd *exec.Cmd) (context.Context, *mcp.ClientSessi
 	ctx, cancel := context.WithTimeout(t.Context(), 10*time.Second)
 	t.Cleanup(cancel)
 	var stderr bytes.Buffer
-	cmd.Stderr = &stderr
+	if cmd.Stderr == nil {
+		cmd.Stderr = &stderr
+	}
 	client := mcp.NewClient(&mcp.Implementation{Name: "synod-test", Version: "1"}, nil)
 	session, err := client.Connect(ctx, &mcp.CommandTransport{Command: cmd}, nil)
 	if err != nil {

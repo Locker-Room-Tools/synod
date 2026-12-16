@@ -99,7 +99,7 @@ Ask the lead to call `synod_roles` with `{}` and check the returned roles. If st
 | `synod update` | Check GitHub Releases and update a managed installation. |
 | `synod cleanup` | Remove all verified inactive backups, including the rollback copy. |
 
-When a managed release starts its MCP server, it keeps the newest verified backup below the running version and tries to remove older copies in the background. Only `synod update` checks GitHub for updates.
+When a managed release starts its MCP server, it keeps the newest verified backup below the running version and tries to remove older copies in the background. By default only `synod update` checks GitHub. See [optional background updates](docs/installation.md#optional-background-updates) for the opt-in settings in the next release.
 
 ### Find your configuration
 

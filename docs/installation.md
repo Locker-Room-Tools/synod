@@ -56,3 +56,19 @@ On MCP startup, a managed stable release makes one offline cleanup attempt in th
 Cleanup checks the ownership marker and SHA-256 digest before deleting a backup. It skips unrelated files, symbolic links and modified binaries. Development builds and copies outside the managed installation skip automatic cleanup.
 
 If activation fails because the executable is locked, close clients running Synod and retry. A checksum downloaded alongside the binary detects transfer errors. It cannot establish trust in the release publisher.
+
+## Optional background updates
+
+Background updates are off by default. **Upgrade Synod before adding this section.** Versions through v0.0.2 reject the new table. To opt in on a supporting release, add the following to `~/.config/synod/synod.toml` and restart the MCP server.
+
+```toml
+[updates]
+enabled = true
+interval = "24h"
+```
+
+A managed stable executable checks for a newer stable GitHub Release once at startup if the interval has elapsed. The default interval is 24 hours. Use a positive Go duration such as `30m` or `48h`. Only the default configuration can authorize updates. Passing `--config` disables the check even if it points to the same file. Role lookups and `synod reload` never schedule checks.
+
+Clients sharing the installation coordinate through `.synod-update-attempt` beside the executable. It records the attempt time, including failed attempts. A check runs in the background for at most 90 seconds of network time. Stopping the server cancels pending requests. The current session keeps using its original build. A successful update uses the same checksum verification and rollback process as the explicit command and takes effect on the next launch.
+
+If GitHub is unavailable or replacement is blocked, the server can still serve roles. Run `synod update` to retry immediately. To disable future background checks, remove the table or set `enabled = false` and restart the server. Offline backup cleanup remains enabled.

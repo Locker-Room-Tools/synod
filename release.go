@@ -1,6 +1,7 @@
 package main
 
 import (
+	"context"
 	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
@@ -52,8 +53,8 @@ func githubReleases() releaseSource {
 	}
 }
 
-func (source releaseSource) latest() (release, error) {
-	data, err := source.smallDownload(source.metadata, "release metadata", "application/vnd.github+json")
+func (source releaseSource) latest(ctx context.Context) (release, error) {
+	data, err := source.smallDownload(ctx, source.metadata, "release metadata", "application/vnd.github+json")
 	if err != nil {
 		return release{}, err
 	}
@@ -67,7 +68,7 @@ func (source releaseSource) latest() (release, error) {
 	return result, nil
 }
 
-func (source releaseSource) stage(result release, asset, dir string) (string, error) {
+func (source releaseSource) stage(ctx context.Context, result release, asset, dir string) (string, error) {
 	for _, name := range []string{"checksums.txt", asset} {
 		matches := 0
 		for _, file := range result.Assets {
@@ -81,7 +82,7 @@ func (source releaseSource) stage(result release, asset, dir string) (string, er
 	}
 
 	base := source.download + "/" + result.Tag + "/"
-	manifest, err := source.smallDownload(base+"checksums.txt", "checksums.txt", "")
+	manifest, err := source.smallDownload(ctx, base+"checksums.txt", "checksums.txt", "")
 	if err != nil {
 		return "", err
 	}
@@ -90,7 +91,7 @@ func (source releaseSource) stage(result release, asset, dir string) (string, er
 		return "", err
 	}
 
-	response, err := source.get(base+asset, asset, "")
+	response, err := source.get(ctx, base+asset, asset, "")
 	if err != nil {
 		return "", err
 	}
@@ -122,8 +123,8 @@ func (source releaseSource) stage(result release, asset, dir string) (string, er
 	return file.Name(), nil
 }
 
-func (source releaseSource) smallDownload(url, name, accept string) ([]byte, error) {
-	response, err := source.get(url, name, accept)
+func (source releaseSource) smallDownload(ctx context.Context, url, name, accept string) ([]byte, error) {
+	response, err := source.get(ctx, url, name, accept)
 	if err != nil {
 		return nil, err
 	}
@@ -138,8 +139,8 @@ func (source releaseSource) smallDownload(url, name, accept string) ([]byte, err
 	return data, nil
 }
 
-func (source releaseSource) get(url, name, accept string) (*http.Response, error) {
-	req, err := http.NewRequest(http.MethodGet, url, nil)
+func (source releaseSource) get(ctx context.Context, url, name, accept string) (*http.Response, error) {
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, url, nil)
 	if err != nil {
 		return nil, err
 	}

@@ -43,7 +43,7 @@ func TestUpdateReleaseFixture(t *testing.T) {
 			writeConfig(t, config, readmeConfig, 0o600)
 			source := localRelease(t, tt.tag, tt.change)
 
-			next, err := updateInstallation(active, fileInfo(t, active), "v1.9.0", fixtureAsset, suffix, source)
+			next, err := updateInstallation(t.Context(), active, fileInfo(t, active), "v1.9.0", fixtureAsset, suffix, source)
 			if tt.errorPart != "" {
 				if err == nil || !strings.Contains(err.Error(), tt.errorPart) {
 					t.Fatalf("update error = %v, want %q", err, tt.errorPart)
@@ -275,6 +275,7 @@ func TestTaggedVersionUsesManagedPath(t *testing.T) {
 	assertFile(t, corrupt, "changed")
 	assertFile(t, future, "v1.10.0")
 	assertFile(t, config, readmeConfig)
+	t.Run("background updates", func(t *testing.T) { testManagedStartup(t, home, managed) })
 }
 
 func fileInfo(t *testing.T, path string) os.FileInfo {
