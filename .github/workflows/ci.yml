@@ -7,6 +7,11 @@ on:
   schedule:
     - cron: '27 6 * * 2'
   workflow_dispatch:
+    inputs:
+      upgrade_from:
+        description: Optional published version to install and update to latest (e.g. v0.0.1)
+        type: string
+        required: false
 
 permissions:
   contents: read
@@ -44,6 +49,11 @@ jobs:
         run: sh scripts/install_test.sh
       - if: runner.os == 'Windows'
         run: ./scripts/install_test.ps1
+      - name: Verify published installation, update, cleanup and offline MCP
+        if: github.event_name == 'workflow_dispatch' && inputs.upgrade_from != ''
+        env:
+          SYNOD_TEST_UPGRADE_FROM: ${{ inputs.upgrade_from }}
+        run: go test -count=1 -v -run '^TestPublishedUpgrade$' .
       - name: Check release branches and packaging rules
         if: runner.os == 'Linux'
         shell: bash
