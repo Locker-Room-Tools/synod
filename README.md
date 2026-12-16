@@ -52,6 +52,8 @@ Use the full executable path if you only need the tool or manage the binary your
 | Claude Code | `claude mcp add --scope user --transport stdio synod -- "$bin"` |
 | [OpenCode 2.3](docs/agents.md#opencode) | `opencode mcp add synod --global -- "$bin"` |
 
+For [Kimi Code](docs/agents.md#kimi-code), add Synod to `mcp.json`. OpenCode and Kimi Code can share the [optional delegation skill](docs/agents.md#optional-standalone-skill).
+
 ### Check the connection
 
 Start a fresh session and try this prompt.
