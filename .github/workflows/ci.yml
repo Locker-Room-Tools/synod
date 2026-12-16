@@ -12,6 +12,14 @@ on:
         description: Optional published version to install and update to latest (e.g. v0.0.1)
         type: string
         required: false
+      plugin_version:
+        description: Optional plugin patch artifact (patch or an explicit version such as 0.1.2)
+        type: string
+        required: false
+      plugin_minimum:
+        description: Optional published Synod minimum for the patch (e.g. v0.0.2)
+        type: string
+        required: false
 
 permissions:
   contents: read
@@ -28,6 +36,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+          fetch-depth: 0
       - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
           go-version: stable
@@ -64,3 +73,45 @@ jobs:
             fi
           done
           bash scripts/release_test.sh
+      - name: Test plugin versioning and prepare an optional patch
+        if: runner.os == 'Linux'
+        shell: bash
+        env:
+          VERSION: ${{ inputs.plugin_version }}
+          MINIMUM: ${{ inputs.plugin_minimum }}
+        run: |
+          python3 scripts/plugin_version_test.py
+          if [[ -n "$VERSION" || -n "$MINIMUM" ]]; then
+            args=(--base "$(git rev-parse origin/main)")
+            if [[ -n "$VERSION" && "$VERSION" != patch ]]; then args+=(--version "$VERSION"); fi
+            if [[ -n "$MINIMUM" ]]; then args+=(--minimum "$MINIMUM"); fi
+            python3 scripts/plugin_version.py prepare "${args[@]}"
+            git diff -- plugins/synod/{.claude-plugin/plugin.json,.codex-plugin/plugin.json,minimum-version} > "$RUNNER_TEMP/plugin.patch"
+            if [[ ! -s "$RUNNER_TEMP/plugin.patch" ]]; then
+              echo "No plugin changes to prepare. Choose a higher plugin version." >&2
+              exit 1
+            fi
+          fi
+      - name: Fetch the published minimum release
+        if: runner.os == 'Linux'
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          minimum=$(cat plugins/synod/minimum-version)
+          bash scripts/check-version.sh "$minimum"
+          gh api "repos/Locker-Room-Tools/synod/releases/tags/$minimum" > "$RUNNER_TEMP/minimum.json"
+      - name: Check both plugin manifests and all release targets
+        if: runner.os == 'Linux'
+        shell: bash
+        env:
+          BASE: ${{ github.event.pull_request.base.sha || 'origin/main' }}
+        run: |
+          python3 scripts/plugin_version.py check --base "$(git rev-parse "$BASE")" --release-json "$RUNNER_TEMP/minimum.json"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: runner.os == 'Linux' && (inputs.plugin_version != '' || inputs.plugin_minimum != '')
+        with:
+          name: plugin-patch
+          path: ${{ runner.temp }}/plugin.patch
+          if-no-files-found: error
+          retention-days: 7

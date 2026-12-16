@@ -7,7 +7,28 @@
 - Use rebase merging for pull requests. Require a pull request, resolved conversations, linear history and the successful CI jobs on `dev` and `main`. Set required approvals to zero for a solo maintainer. Block force pushes and branch deletion.
 - Run a test pull request first and confirm the three matrix checks named `Test (ubuntu-latest)`, `Test (macos-latest)` and `Test (windows-latest)` before making them required. Verify that a failing check prevents a merge. Restrict creation of stable release tags to release maintainers.
 
-## Cut a release
+## Prepare a plugin change
+
+The Codex and Claude Code manifests share one plugin version. The [minimum server version](../plugins/synod/minimum-version) is independent. A compatible change to the standalone binary can ship without changing either manifest.
+
+1. Push the integration branch. In **Actions → CI → Run workflow**, select that branch. Set `plugin_version` to `patch` for the next patch after the version on `main`, or specify a higher stable version such as `0.1.2`. When the branch already contains a newer version, choose an explicit version above the PR base.
+2. Leave `plugin_minimum` empty to keep the current requirement. To raise it, publish the required binary release first and enter its stable tag, for example `v0.0.2`. CI checks the published release for all six platform binaries and `checksums.txt`.
+3. Download the `plugin-patch` artifact. Apply it to the same checkout, inspect the diff and commit it with the integration change. CI has read-only repository access. It never pushes the patch, creates a tag or publishes binaries.
+
+For example, dispatch from a clean integration branch that you have pushed. After the run finishes, substitute its numeric ID for `RUN_ID`.
+
+```sh
+gh workflow run ci.yml --ref "$(git branch --show-current)" -f plugin_version=0.1.2
+out=$(mktemp -d)
+gh run download RUN_ID -n plugin-patch -D "$out"
+git apply --check "$out/plugin.patch"
+git apply "$out/plugin.patch"
+git diff -- plugins/synod
+```
+
+With both plugin inputs empty, CI checks versions without generating a patch. PRs compare the proposed package with the target branch. A change to `plugins/synod/` or either marketplace entry requires a higher version in **both** manifests. A plugin-only promotion goes through reviewed branches to `main`. Clients receive it when they refresh their marketplace and plugin. To roll back, promote the previous contents under a higher plugin version.
+
+## Cut a binary release
 
 1. Create `release/vMAJOR.MINOR.PATCH` from the tested `dev` tree, for example `release/v0.0.2`. When the previous release was rebased, replay only the new commits onto `origin/main`. Verify that the resulting tree matches `dev`. Push and open a PR into `main`.
 2. After CI and security checks pass, use **Rebase and merge**. Fetch `origin/main` and compare the trees again. Rebase can change commit IDs. GitHub deletes merged branches in this repository. Recreate the release branch from the resulting main commit and keep it for version tracking. Stop if a different branch already occupies that name.
