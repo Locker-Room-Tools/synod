@@ -139,7 +139,7 @@ Disabling a provider removes it from every role without editing the lists. In th
 
 ## How the lead uses Synod
 
-The server exposes a single read-only tool, `synod_roles`, through the Model Context Protocol (MCP). The lead agent reads the catalog once and uses it for both conversational requests and OpenSpec tasks.
+The server exposes a single read-only tool, `synod_roles`, through the Model Context Protocol (MCP). The lead reads the catalog once per session and consults it before choosing a model for authorized work.
 
 The lead decides what to delegate, checks availability and runs agents with its own tools. It might keep a feature and its DTOs together, then ask a separate agent to review the change. Synod needs only the configuration file. The lead can consult it without sending Synod any source code, task prompts or provider credentials.
 

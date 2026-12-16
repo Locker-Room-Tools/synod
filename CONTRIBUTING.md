@@ -1,10 +1,10 @@
 # Contributing to Synod
 
-Use [issues](https://github.com/Locker-Room-Tools/synod/issues) for bugs and proposals. For a security concern, follow the [private reporting process](SECURITY.md). Use synthetic role names, models and paths when sharing examples.
+Use [issues](https://github.com/Locker-Room-Tools/synod/issues) for bugs and proposals. Describe the goal and acceptance criteria in the issue. For a security concern, follow the [private reporting process](SECURITY.md). Use synthetic role names, models and paths when sharing examples.
 
 ## Run locally
 
-Fork the repository, clone your fork and create a topic branch from `dev`. Use a current stable Go toolchain. From the repository root, run the following in a POSIX shell.
+Fork the repository, clone your fork and branch from `dev`. Use `feature/<name>` for features and `bugfix/<name>` for fixes. Use a current stable Go toolchain. From the repository root, run the following in a POSIX shell.
 
 ```sh
 go mod verify
@@ -31,7 +31,7 @@ The command probes and client discovery results are separate. A trust or login n
 - Explain the behavior, include a regression test for fixes and update user-facing examples when commands change.
 - Run `gofmt` on changed Go files. Check that `gofmt -l .` prints nothing.
 - For installer changes run `sh scripts/install_test.sh` on POSIX or `./scripts/install_test.ps1` in PowerShell 7 on Windows. For release changes run `bash scripts/release_test.sh` and `actionlint`.
-- For contract changes update the relevant [OpenSpec change](openspec/changes) and run `openspec validate --all --strict`. Keep the default MCP response compatible. Test filtering, ordering, reloads and round trips for alternate encodings.
+- For contract changes, link the issue and cover its acceptance criteria with tests. Keep the default MCP response compatible. Test filtering, ordering, reloads and round trips for alternate encodings.
 - Open a PR into `dev`. Describe the verification you ran and any platforms you could not test. Maintainers use rebase merging after checks pass.
 
 Keep personal catalogs, credentials, generated binaries and local agent settings out of commits. The [release guide](docs/releasing.md) covers publication.
