@@ -17,7 +17,7 @@ Codex, Claude Code and direct MCP clients can share one managed Synod executable
 
 ### Modified Capabilities
 
-- `installation` — Allow opt-in background updates alongside explicit updates. This delta follows [manage-installations](../manage-installations/tasks.md).
+- `installation` — Allow opt-in background updates alongside explicit updates. This delta builds on the [installation contract](../../specs/installation/spec.md).
 - `release-pipeline` — Prepare independent plugin versions and check compatibility and native launch.
 - `role-catalog` — Validate optional update preferences and supply short server instructions.
 
