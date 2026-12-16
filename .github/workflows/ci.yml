@@ -25,14 +25,39 @@ permissions:
   contents: read
 
 jobs:
-  test:
-    name: Test (${{ matrix.os }})
-    strategy:
-      fail-fast: false
-      matrix:
-        os: [ubuntu-latest, macos-latest, windows-latest]
-    runs-on: ${{ matrix.os }}
+  scope:
+    name: Check documentation changes
+    runs-on: ubuntu-latest
+    outputs:
+      docs_only: ${{ steps.diff.outputs.docs_only }}
     steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        if: github.event_name == 'pull_request' && github.base_ref == 'dev'
+        with:
+          persist-credentials: false
+          fetch-depth: 2
+      - id: diff
+        if: github.event_name == 'pull_request' && github.base_ref == 'dev'
+        shell: bash
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+        run: |
+          if git diff --quiet --no-renames "$BASE" HEAD -- . \
+            ':(exclude)README.md' ':(exclude)ROADMAP.md' ':(exclude)CONTRIBUTING.md' \
+            ':(exclude)SECURITY.md' ':(exclude,glob)docs/*.md'; then
+            git diff --check "$BASE" HEAD
+            echo 'docs_only=true' >> "$GITHUB_OUTPUT"
+          fi
+
+  # Keep the three required check names even when GitHub skips the platform jobs.
+  linux:
+    name: Test (ubuntu-latest)
+    needs: scope
+    if: ${{ !cancelled() && needs.scope.outputs.docs_only != 'true' }}
+    runs-on: ubuntu-latest
+    steps: &tests
+      - if: needs.scope.result != 'success'
+        run: exit 1
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
@@ -135,3 +160,17 @@ jobs:
           path: ${{ runner.temp }}/plugin.patch
           if-no-files-found: error
           retention-days: 7
+
+  macos:
+    name: Test (macos-latest)
+    needs: scope
+    if: needs.scope.outputs.docs_only != 'true'
+    runs-on: macos-latest
+    steps: *tests
+
+  windows:
+    name: Test (windows-latest)
+    needs: scope
+    if: needs.scope.outputs.docs_only != 'true'
+    runs-on: windows-latest
+    steps: *tests
