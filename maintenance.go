@@ -116,6 +116,11 @@ func managedExecutable(suffix string) (string, os.FileInfo, error) {
 }
 
 func updateInstallation(ctx context.Context, active string, original os.FileInfo, current, asset, suffix string, source releaseSource) (string, error) {
+	// Windows can defer resolving a path's file ID until SameFile is called.
+	// Capture it before any network I/O, then compare again under the lock.
+	if err := checkExecutable(active, original); err != nil {
+		return "", err
+	}
 	result, err := source.latest(ctx)
 	if err != nil {
 		return "", err
