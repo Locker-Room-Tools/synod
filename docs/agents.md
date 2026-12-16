@@ -34,6 +34,34 @@ With the [sample catalog](../synod.example.toml), compare the response with [the
 
 To disconnect, open the file printed by `mcp add` (normally `~/.config/opencode/opencode.json`). In OpenCode 2.3.0, delete only the `synod` entry under `mcp.servers`. Restart OpenCode and check that Synod is gone. Keep the executable and TOML.
 
+### Kimi Code
+
+Add this entry to `mcpServers` in [Kimi's MCP configuration](https://www.kimi.com/code/docs/en/kimi-code-cli/customization/mcp.html) at `~/.kimi-code/mcp.json`. Replace the example path with the absolute path to your binary. Preserve other entries and check the project configuration for duplicates first.
+
+```json
+{
+  "mcpServers": {
+    "synod": { "command": "/absolute/path/to/synod", "args": [] }
+  }
+}
+```
+
+Open a new session, check `/mcp` and try the [inspection prompt](#opencode). To disconnect, delete only the `synod` entry and restart the client.
+
+## Optional standalone skill
+
+After connecting MCP, install the [delegation skill](../plugins/synod/skills/delegate/SKILL.md) with Node.js and [skills](https://github.com/vercel-labs/skills). [OpenCode](https://opencode.ai/docs/skills/) and [Kimi Code](https://www.kimi.com/code/docs/en/kimi-code-cli/customization/skills) both discover `~/.agents/skills/delegate`. Install once. If that path already belongs to another skill, skip installation and use the standing instruction below.
+
+```sh
+npx skills@1.11.0 add https://github.com/Locker-Room-Tools/synod/tree/main/plugins/synod/skills/delegate --skill delegate -a opencode -g
+```
+
+For Kimi Code, replace `opencode` with `kimi-code-cli`. This installs instructions only. It leaves the executable, MCP registration and catalog alone.
+
+In a fresh OpenCode session, ask the lead to load `delegate` and show the review choices without starting a worker. In Kimi Code, try `/skill:delegate Show the review choices without starting a worker.` If the client cannot apply a model or effort, ask it to report the limitation.
+
+To remove the shared skill, run `npx skills@1.11.0 remove delegate -a opencode -g` with the same agent name used for installation. Removal affects every client reading that path.
+
 ## Give the lead a standing instruction
 
 Choose one scope. Append the block below to an existing instruction file, preserving its other rules. Avoid repeating it at both scopes. Synod does not edit these files.
