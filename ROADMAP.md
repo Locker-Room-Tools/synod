@@ -6,11 +6,11 @@ Synod lets a lead agent read a user's ordered model preferences in one local MCP
 
 | Area | Available in v0.0.2 |
 | --- | --- |
-| [Role catalog](openspec/specs/role-catalog/spec.md) | Custom roles, provider exclusions, ordered fallbacks, `config path` and explicit reloads |
+| [Role catalog](README.md#example) | Custom roles, provider exclusions, ordered fallbacks, `config path` and explicit reloads |
 | [Compact responses](README.md#compact-responses) | Optional `--compact` with a self-contained response per snapshot. Default clients keep JSON objects. |
 | [Agent integrations](plugins/synod/README.md) | Local Codex and Claude Code plugins share a delegation skill and stdio server. Direct MCP registration is also supported. |
-| [Distribution](docs/installation.md) | Six binaries, [verified installation](openspec/specs/installation/spec.md), explicit updates, cleanup and automatic retention of one rollback copy |
-| [Release pipeline](openspec/specs/release-pipeline/spec.md) | Protected `dev` and `main`, CI on three operating systems, security checks and manual publication from a version branch |
+| [Distribution](docs/installation.md) | Six binaries, verified installation, explicit updates, cleanup and automatic retention of one rollback copy |
+| [Release pipeline](docs/releasing.md) | Protected `dev` and `main`, CI on three operating systems, security checks and manual publication from a version branch |
 
 ## Next checks
 
@@ -21,13 +21,11 @@ Synod lets a lead agent read a user's ordered model preferences in one local MCP
 
 ## Other agent clients
 
-Evaluate OpenCode as a possible next client. Start with a short setup example that registers the existing stdio command and reuses the [lead instructions](docs/agents.md). Check discovery, the empty request, ordered fallbacks, reload and removal in an isolated profile. Record which model and effort settings the client can actually apply before deciding whether it needs a plugin.
+Follow [OpenCode integration](https://github.com/Locker-Room-Tools/synod/issues/16) for the connection guide, verification and optional delegation skill. Record which model and effort settings the client can actually apply before deciding whether it needs a plugin.
 
 Keep client setup separate from the catalog format. The lead remains responsible for authorization and execution.
 
-## First OpenSpec change
-
-The [role catalog proposal](openspec/changes/archive/2026-12-16-add-role-catalog/proposal.md) covers the four milestones below. See the [requirements and scenarios](openspec/specs/role-catalog/spec.md) and [implementation tasks](openspec/changes/archive/2026-12-16-add-role-catalog/tasks.md).
+## V1 milestones
 
 V1 loads `~/.config/synod/synod.toml` or the file selected by `--config` at startup. Edits take effect after a server restart or an [explicit reload](README.md#refresh-running-servers). Invalid configurations stop startup with a diagnostic on stderr. A role with all candidates disabled keeps its name and an empty preference list.
 
@@ -51,12 +49,10 @@ V1 loads `~/.config/synod/synod.toml` or the file selected by `--config` at star
 
 ## 4. Verify the lead workflow
 
-- [x] Try the [standing instruction](#suggested-standing-instruction) with both a conversational request and an OpenSpec task using synthetic examples and simulated provider availability.
+- [x] Try the [standing instruction](#suggested-standing-instruction) with synthetic tasks and simulated provider availability.
 - [x] Check that the lead can keep a small mapping change inside a feature, retain a high-risk design decision and select a separate reviewer in preference order.
 - [x] Check that the lead reports an unavailable required model and handles an empty candidate list without bypassing restrictions.
 - [x] Record when the lead consults or ignores the catalog. Run these checks without launching paid workers or sending project files to providers.
-
-See the [manual workflow trial](openspec/changes/archive/2026-12-16-add-role-catalog/workflow-trial.md) for what we checked and the limits of the simulation.
 
 ## Beyond v1
 
@@ -73,7 +69,7 @@ Exploratory counts use `o200k_base` on minified tool text, including the field n
 | `synod.example.toml`, 8 preferences | 192 | 153 | 151 | 158 |
 | Repeated choices, 18 preferences | 297 | 227 | 190 | 181 |
 
-The [compact response evaluation](openspec/changes/archive/2026-12-16-optimize-mcp-responses/evaluation.md) includes the decoding instructions, lead decisions and reload checks. Keep v1 as the default for clients that rely on role objects.
+Keep v1 as the default for clients that rely on role objects.
 
 ## V1 verification examples
 
