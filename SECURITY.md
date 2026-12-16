@@ -8,7 +8,7 @@ Use [GitHub's private vulnerability report](https://github.com/Locker-Room-Tools
 
 Use a configuration file you trust. Synod returns role descriptions, provider and model identifiers and effort settings to connected clients. Keep credentials and project secrets out of these fields. The lead remains responsible for honoring project restrictions and approving any delegation.
 
-The MCP server reads local preferences. Only the explicit update command and the installation scripts need release downloads. Use a trusted checkout for the scripts. A checksum distributed with a release can detect a damaged download, but a publisher who controls both files can replace both.
+The MCP server reads local preferences. Installation and explicit updates download releases from GitHub. A managed stable server also checks for and installs newer releases in the background if the user opts in through the default catalog. Alternate catalogs cannot enable this behavior. Release checks do not send role preferences. Use a trusted checkout for the scripts. A checksum distributed with a release can detect a damaged download, but a publisher who controls both files can replace both.
 
 ## Maintainers
 

@@ -9,6 +9,7 @@ import (
 	"os"
 	"path/filepath"
 	"sync"
+	"time"
 )
 
 const (
@@ -42,7 +43,7 @@ func (cache *catalogCache) snapshot() (string, error) {
 		return cache.text, nil
 	}
 
-	text, err := loadSnapshot(cache.path, marker, cache.compact)
+	text, _, err := loadSnapshot(cache.path, marker, cache.compact)
 	if err != nil {
 		return "", err
 	}
@@ -51,23 +52,23 @@ func (cache *catalogCache) snapshot() (string, error) {
 	return text, nil
 }
 
-func loadSnapshot(path string, marker *reloadMarker, compact bool) (string, error) {
+func loadSnapshot(path string, marker *reloadMarker, compact bool) (string, time.Duration, error) {
 	data, err := readConfig(path)
 	if err != nil {
-		return "", err
+		return "", 0, err
 	}
 	if marker != nil && sha256.Sum256(data) != [sha256.Size]byte(marker[digestOffset:]) {
-		return "", fmt.Errorf("configuration %q changed since reload; run synod reload again", path)
+		return "", 0, fmt.Errorf("configuration %q changed since reload; run synod reload again", path)
 	}
 	catalog, err := decodeConfig(path, data)
 	if err != nil {
-		return "", err
+		return "", 0, err
 	}
 	payload, err := encodeCatalog(catalog, compact)
 	if err != nil {
-		return "", fmt.Errorf("encode catalog: %w", err)
+		return "", 0, fmt.Errorf("encode catalog: %w", err)
 	}
-	return string(payload), nil
+	return string(payload), catalog.updateInterval, nil
 }
 
 func readReloadMarker(path string) (*reloadMarker, error) {
