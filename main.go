@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"sync"
 
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 )
@@ -121,5 +122,11 @@ func serve(path string) error {
 			Content: []mcp.Content{&mcp.TextContent{Text: text}},
 		}, nil, nil
 	})
+	if stableVersion.MatchString(version) {
+		var gc sync.WaitGroup
+		gc.Go(pruneOldBackups)
+		// Let maintenance release the installation lock on normal shutdown.
+		defer gc.Wait()
+	}
 	return server.Run(context.Background(), &mcp.StdioTransport{})
 }

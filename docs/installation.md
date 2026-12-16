@@ -21,6 +21,10 @@ Use the full path from the table if the directory is outside your shell's search
 
 - `synod version` prints the running build version without opening the configuration.
 - `synod update` checks GitHub for a newer stable release, verifies the download and saves the previous binary under `~/.local/bin/.synod-backups/`. Restart the MCP server through the client to run the new binary.
-- `synod cleanup` removes verified inactive backups. Run it after you have checked the new version and no longer need the old binaries.
+- `synod cleanup` removes all verified inactive backups, including the rollback copy. Run it only when you no longer need that copy.
+
+On MCP startup, a managed stable release makes one offline cleanup attempt in the background. It keeps the highest verified version below the running version. For example, when running `v1.9.0` with backups of `v1.8.9` and `v1.8.10`, Synod keeps `v1.8.10`. A busy installation or locked file can wait until the next start. No scheduler runs between sessions.
+
+Cleanup checks the ownership marker and SHA-256 digest before deleting a backup. It skips unrelated files, symbolic links and modified binaries. Development builds and copies outside the managed installation skip automatic cleanup.
 
 If activation fails because the executable is locked, close clients running Synod and retry. A checksum downloaded alongside the binary detects transfer errors. It cannot establish trust in the release publisher.

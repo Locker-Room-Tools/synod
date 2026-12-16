@@ -42,7 +42,9 @@ Ask the lead to call `synod_roles` with `{}` and check the returned roles. If st
 | `synod reload` | Validate edits and signal running servers. |
 | `synod version` | Show the build version. |
 | `synod update` | Check GitHub Releases and update a managed installation. |
-| `synod cleanup` | Remove verified backups of inactive versions. |
+| `synod cleanup` | Remove all verified inactive backups, including the rollback copy. |
+
+When a managed release starts its MCP server, it keeps the newest verified backup below the running version and tries to remove older copies in the background. Only `synod update` checks GitHub for updates.
 
 ### Find your configuration
 

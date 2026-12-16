@@ -13,3 +13,4 @@ The [implementation](https://github.com/Locker-Room-Tools/synod/pull/4) passed o
 - [x] 2.1 Implement explicit self-update and test newer, current and older versions, missing checksums, failed activation and interrupted downloads.
 - [x] 2.2 Implement cleanup with tests for repeated execution, unrelated files, symlinks, active versions and retained backups. Document when a client restart is needed.
 - [ ] 2.3 Exercise installation, update and cleanup in isolated homes on supported runners. Verify that MCP startup works offline and the same TOML file survives all three operations.
+- [x] 2.4 Exercise background cleanup with a tagged server, lock contention, a retry on restart, numeric version ordering and modified backups.

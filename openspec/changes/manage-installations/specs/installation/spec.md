@@ -43,3 +43,16 @@ The `synod cleanup` command SHALL remove only inactive versions created by Synod
 - **WHEN** the installation contains a previous managed binary, the active binary, user data and a symbolic link
 - **THEN** cleanup removes only the previous managed binary
 - **AND** repeating cleanup makes no further changes
+
+### Requirement: Offline background cleanup
+A managed stable release SHALL attempt cleanup once in the background after loading its initial MCP catalog. It SHALL preserve the highest verified backup version below the running version and remove only older verified backups. Development builds and unmanaged executables SHALL skip automatic cleanup. Only explicit cleanup MAY remove the rollback copy.
+
+#### Scenario: Preserve the last usable version
+- **WHEN** a managed server at `v1.9.0` has verified backups of `v1.8.9` and `v1.8.10` and a modified backup of `v1.8.11`
+- **THEN** it removes only `v1.8.9` and its marker
+- **AND** it serves the catalog without making a network request
+
+#### Scenario: Concurrent maintenance
+- **WHEN** another process holds the installation lock at server startup
+- **THEN** the server serves roles without modifying backups or waiting for the lock
+- **AND** the next server launch attempts cleanup again
