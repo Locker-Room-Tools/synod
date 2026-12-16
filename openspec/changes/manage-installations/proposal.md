@@ -8,7 +8,7 @@ Users should be able to install the public release without a Go toolchain and up
 
 - Provide per-user installation scripts for macOS, Linux and Windows.
 - Add explicit version, update and cleanup commands independent of MCP startup.
-- Verify downloads before changing the active binary and retain previous versions until cleanup.
+- Verify downloads before changing the active binary. Keep one verified rollback copy during offline background cleanup at MCP startup.
 
 ## Capabilities
 

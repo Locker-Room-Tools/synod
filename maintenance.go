@@ -32,7 +32,7 @@ func maintain(command string) error {
 	}
 
 	if command == "cleanup" {
-		removed, err := cleanupInstallation(active, original, suffix)
+		removed, err := cleanupInstallation(active, original, suffix, "")
 		if err != nil {
 			return err
 		}
@@ -237,7 +237,18 @@ func checkBackupDirectory(dir string) error {
 	return nil
 }
 
-func cleanupInstallation(active string, original os.FileInfo, suffix string) (int, error) {
+func pruneOldBackups() {
+	suffix := executableSuffix()
+	active, original, err := managedExecutable(suffix)
+	if err != nil {
+		return
+	}
+	// A busy installation or locked file can wait until the next server start.
+	_, _ = cleanupInstallation(active, original, suffix, version)
+}
+
+// An empty current version requests explicit cleanup, including the rollback copy.
+func cleanupInstallation(active string, original os.FileInfo, suffix, current string) (int, error) {
 	parent := filepath.Dir(active)
 	dir := filepath.Join(parent, backupDirectory)
 	if err := checkBackupDirectory(dir); err != nil {
@@ -263,15 +274,20 @@ func cleanupInstallation(active string, original os.FileInfo, suffix string) (in
 		return 0, err
 	}
 
-	removed := 0
+	// Each managed binary needs its own marker. Avoid hashing a lone backup.
+	if current != "" && len(entries) < 4 {
+		return 0, nil
+	}
+	var backups []string
+	var keep, previous string
 	for _, entry := range entries {
-		hash, ok := backupChecksum(entry.Name(), suffix)
-		if !ok {
+		tag, hash, ok := parseBackupName(entry.Name(), suffix)
+		if !ok || (current != "" && !newerVersion(current, tag)) {
 			continue
 		}
 		info, err := entry.Info()
 		if err != nil {
-			return removed, err
+			return 0, err
 		}
 		if !info.Mode().IsRegular() || os.SameFile(info, original) {
 			continue
@@ -279,19 +295,33 @@ func cleanupInstallation(active string, original os.FileInfo, suffix string) (in
 		path := filepath.Join(dir, entry.Name())
 		managed, err := hasBackupMarker(path)
 		if err != nil {
-			return removed, err
+			return 0, err
 		}
 		if !managed {
 			continue
 		}
 		actual, err := fileChecksum(path)
 		if err != nil {
-			return removed, fmt.Errorf("verify backup %q: %w", path, err)
+			return 0, fmt.Errorf("verify backup %q: %w", path, err)
 		}
 		if actual != hash {
 			continue
 		}
+		backups = append(backups, path)
+		if current != "" && (previous == "" || newerVersion(tag, previous)) {
+			previous, keep = tag, path
+		}
+	}
+
+	removed := 0
+	for _, path := range backups {
+		if path == keep {
+			continue
+		}
 		if err := os.Remove(path); err != nil {
+			if current != "" {
+				continue
+			}
 			return removed, fmt.Errorf("remove backup %q (close running Synod clients and retry if locked): %w", path, err)
 		}
 		removed++
@@ -302,11 +332,11 @@ func cleanupInstallation(active string, original os.FileInfo, suffix string) (in
 	return removed, nil
 }
 
-func backupChecksum(name, suffix string) (string, bool) {
+func parseBackupName(name, suffix string) (string, string, bool) {
 	name, prefixOK := strings.CutPrefix(name, "synod-")
 	name, suffixOK := strings.CutSuffix(name, suffix)
 	tag, hash, separator := strings.Cut(name, "-")
-	return hash, prefixOK && suffixOK && separator && stableVersion.MatchString(tag) && validChecksum(hash)
+	return tag, hash, prefixOK && suffixOK && separator && stableVersion.MatchString(tag) && validChecksum(hash)
 }
 
 func fileChecksum(path string) (string, error) {

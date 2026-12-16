@@ -178,7 +178,7 @@ func TestCleanupOnlyManagedInactiveVersions(t *testing.T) {
 	hardlinkErr := os.Link(active, hardlink)
 
 	for _, want := range []int{1, 0} {
-		removed, err := cleanupInstallation(active, fileInfo(t, active), "")
+		removed, err := cleanupInstallation(active, fileInfo(t, active), "", "")
 		if err != nil || removed != want {
 			t.Fatalf("cleanup removed %d, want %d, error %v", removed, want, err)
 		}
@@ -232,12 +232,49 @@ func TestTaggedVersionUsesManagedPath(t *testing.T) {
 	}
 	config := filepath.Join(home, "prefs.toml")
 	writeConfig(t, config, readmeConfig, 0o600)
-	ctx, session := startClient(t, command(managed, "--config", config))
-	info := session.InitializeResult()
-	if info == nil || info.ServerInfo == nil || info.ServerInfo.Version != "v1.9.0" {
-		t.Fatalf("unexpected MCP initialization: %+v", info)
+	dir := filepath.Dir(managed)
+	backup := func(tag string) string {
+		t.Helper()
+		name := fmt.Sprintf("synod-%s-%x%s", tag, sha256.Sum256([]byte(tag)), executableSuffix())
+		path := filepath.Join(dir, backupDirectory, name)
+		writeConfig(t, path, tag, 0o600)
+		if err := createBackupMarker(path); err != nil {
+			t.Fatal(err)
+		}
+		return path
 	}
-	assertCatalogJSON(t, callCatalog(t, ctx, session), roadmapCatalog)
+	old := backup("v1.8.9")
+	previous := backup("v1.8.10")
+	corrupt := backup("v1.8.11")
+	writeConfig(t, corrupt, "changed", 0o600)
+	future := backup("v1.10.0")
+
+	serveOnce := func(t *testing.T) {
+		ctx, session := startClient(t, command(managed, "--config", config))
+		info := session.InitializeResult()
+		if info == nil || info.ServerInfo == nil || info.ServerInfo.Version != "v1.9.0" {
+			t.Fatalf("unexpected MCP initialization: %+v", info)
+		}
+		assertCatalogJSON(t, callCatalog(t, ctx, session), roadmapCatalog)
+	}
+	unlock, err := lockInstallation(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Run("busy installation still serves roles", serveOnce)
+	unlock()
+	assertFile(t, old, "v1.8.9")
+	t.Run("next startup prunes older verified versions", serveOnce)
+	for _, path := range []string{old, old + backupMarkerSuffix} {
+		if _, err := os.Lstat(path); !os.IsNotExist(err) {
+			t.Errorf("expected %q to be removed, got %v", path, err)
+		}
+	}
+	assertFile(t, previous, "v1.8.10")
+	assertFile(t, previous+backupMarkerSuffix, backupMarkerContents(previous))
+	assertFile(t, corrupt, "changed")
+	assertFile(t, future, "v1.10.0")
+	assertFile(t, config, readmeConfig)
 }
 
 func fileInfo(t *testing.T, path string) os.FileInfo {
