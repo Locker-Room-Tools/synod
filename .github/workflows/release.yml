@@ -1,29 +1,54 @@
 name: Release
 
 on:
-  push:
-    tags: ['v*']
+  workflow_dispatch:
 
 permissions:
   contents: read
 
 jobs:
-  test:
-    uses: ./.github/workflows/ci.yml
-
-  package:
-    needs: test
+  validate:
     runs-on: ubuntu-latest
+    outputs:
+      tag: ${{ steps.version.outputs.tag }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
           persist-credentials: false
+      - name: Validate release branch
+        id: version
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          tag=$(bash scripts/package.sh --check-ref "$GITHUB_REF")
+          printf 'tag=%s\n' "$tag" >> "$GITHUB_OUTPUT"
+
+  test:
+    needs: validate
+    uses: ./.github/workflows/ci.yml
+
+  package:
+    needs: [validate, test]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 0
+          persist-credentials: false
       - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
-          go-version-file: go.mod
+          go-version: 'stable'
+          check-latest: true
           cache: false
-      - run: bash scripts/package.sh "$GITHUB_REF_NAME" "$RUNNER_TEMP/release"
+      - name: Build release artifacts
+        env:
+          TAG: ${{ needs.validate.outputs.tag }}
+        run: |
+          set -euo pipefail
+          git update-ref "refs/tags/$TAG" "$GITHUB_SHA" ''
+          bash scripts/package.sh "$TAG" "$RUNNER_TEMP/release"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: release
@@ -32,7 +57,7 @@ jobs:
           retention-days: 1
 
   publish:
-    needs: package
+    needs: [validate, package]
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -45,11 +70,16 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
+          TAG: ${{ needs.validate.outputs.tag }}
         run: |
           set -euo pipefail
-          tag=$GITHUB_REF_NAME
           (cd assets && sha256sum --strict -c checksums.txt)
-          gh release create "$tag" assets/* --verify-tag --draft --title "$tag" --generate-notes
-          gh release download "$tag" --dir downloaded
+          if [[ "$(gh api "repos/$GH_REPO/git/ref/heads/main" --jq .object.sha)" != "$GITHUB_SHA" ]]; then
+            echo "main moved since this release was dispatched" >&2
+            exit 1
+          fi
+          gh api --method POST "repos/$GH_REPO/git/refs" -f "ref=refs/tags/$TAG" -f "sha=$GITHUB_SHA" >/dev/null
+          gh release create "$TAG" assets/* --verify-tag --draft --title "$TAG" --generate-notes
+          gh release download "$TAG" --dir downloaded
           diff -r assets downloaded
-          gh release edit "$tag" --draft=false
+          gh release edit "$TAG" --draft=false

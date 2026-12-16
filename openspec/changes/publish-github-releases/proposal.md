@@ -6,7 +6,7 @@ Users need a stable release location for installation and upgrades. A failed bui
 
 ## What Changes
 
-- Add GitHub Actions checks for pull requests and a separate release workflow for stable version tags.
+- Add GitHub Actions checks for pull requests and a separate manual release workflow for stable version branches.
 - Build standalone binaries and publish the complete verified set to Locker-Room-Tools/synod on GitHub.
 - Keep live release verification pending until the repository is ready for publication.
 
