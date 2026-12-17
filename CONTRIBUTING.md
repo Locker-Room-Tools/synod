@@ -2,6 +2,13 @@
 
 Use [issues](https://github.com/Locker-Room-Tools/synod/issues) for bugs and proposals. Describe the goal and acceptance criteria in the issue. For a security concern, follow the [private reporting process](SECURITY.md). Use synthetic role names, models and paths when sharing examples.
 
+## Repository layout
+
+- `main.go` handles CLI arguments and connects the MCP server to the catalog and update packages.
+- `internal/catalog` parses the role configuration, encodes MCP responses and applies reloads.
+- `internal/update` manages release downloads, installation, background checks and cleanup.
+- `integration` tests the CLI and plugin lifecycle against built executables. Shared test helpers live in `internal/testutil`.
+
 ## Run locally
 
 Fork the repository, clone your fork and branch from `dev`. Use `feature/<name>` for features and `bugfix/<name>` for fixes. Use a current stable Go toolchain. From the repository root, run the following in a POSIX shell.
@@ -19,7 +26,7 @@ The path command prints the absolute sample path. To try the MCP server with a c
 
 ## Check plugin delivery
 
-Use a checkout with the release tags and run `go test -run TestPluginCompatibility -v .`. CI sets `SYNOD_REQUIRE_RELEASE_FIXTURES=1` so missing historical sources fail the test. A shallow clone without the tags skips those cases locally. Run `python3 scripts/plugin_version_test.py` for the manifest and minimum release checks.
+Use a checkout with the release tags and run `go test -run TestPluginCompatibility -v ./integration`. CI sets `SYNOD_REQUIRE_RELEASE_FIXTURES=1` so missing historical sources fail the test. A shallow clone without the tags skips those cases locally. Run `python3 scripts/plugin_version_test.py` for the manifest and minimum release checks.
 
 With the native Codex and Claude Code clients from [CI](.github/workflows/ci.yml) on PATH, run `python3 scripts/client_smoke.py` (`python` on Windows). The script uses temporary profiles and a local marketplace. It redirects the installer in each disposable cache to a loopback release fixture for the first start, then restores the original installer for the offline check.
 

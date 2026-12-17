@@ -1,4 +1,4 @@
-package main
+package update
 
 import (
 	"context"
@@ -12,7 +12,8 @@ import (
 const attemptFile = ".synod-update-attempt"
 const attemptFormat = "synod-check-v1 " + time.RFC3339Nano + "\n"
 
-func maintainAtStartup(ctx context.Context, interval time.Duration) {
+// AtStartup prunes old backups and checks for updates when enabled.
+func AtStartup(ctx context.Context, version string, interval time.Duration) {
 	suffix := executableSuffix()
 	active, original, err := managedExecutable(suffix)
 	if err != nil {
@@ -29,7 +30,7 @@ func maintainAtStartup(ctx context.Context, interval time.Duration) {
 	ctx, cancel := context.WithTimeout(ctx, 90*time.Second)
 	defer cancel()
 	asset := releaseAsset()
-	_, err = updateInstallation(ctx, active, original, version, asset, suffix, githubReleases())
+	_, err = updateInstallation(ctx, active, original, version, asset, suffix, githubReleases(version))
 	if err != nil && !errors.Is(err, context.Canceled) {
 		fmt.Fprintf(os.Stderr, "synod: background update failed: %v (retry with synod update)\n", err)
 	}

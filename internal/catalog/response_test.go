@@ -1,4 +1,4 @@
-package main
+package catalog
 
 import (
 	"bytes"
@@ -7,14 +7,16 @@ import (
 	"path/filepath"
 	"reflect"
 	"testing"
+
+	"github.com/Locker-Room-Tools/synod/internal/testutil"
 )
 
 func TestCatalogEncodingsRoundTrip(t *testing.T) {
-	fixtures, err := filepath.Glob("testdata/compact/*.toml")
+	fixtures, err := filepath.Glob("../../testdata/compact/*.toml")
 	if err != nil || len(fixtures) == 0 {
 		t.Fatalf("find compact fixtures: %v (%d found)", err, len(fixtures))
 	}
-	fixtures = append(fixtures, "synod.example.toml")
+	fixtures = append(fixtures, "../../synod.example.toml")
 	for _, fixture := range fixtures {
 		t.Run(filepath.Base(fixture), func(t *testing.T) {
 			source, err := os.ReadFile(fixture)
@@ -29,12 +31,12 @@ func TestCatalogEncodingsRoundTrip(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			want := decodeCatalogText(t, string(v1))
+			want := testutil.DecodeCatalogText(t, string(v1))
 			adaptive, err := encodeCatalog(catalog, true)
 			if err != nil {
 				t.Fatal(err)
 			}
-			if got := decodeCatalogText(t, string(adaptive)); !reflect.DeepEqual(got, want) {
+			if got := testutil.DecodeCatalogText(t, string(adaptive)); !reflect.DeepEqual(got, want) {
 				t.Fatalf("adaptive decoded %#v, want %#v\nwire payload: %s", got, want, adaptive)
 			}
 			switch filepath.Base(fixture) {
@@ -48,7 +50,7 @@ func TestCatalogEncodingsRoundTrip(t *testing.T) {
 				if err != nil {
 					t.Fatal(err)
 				}
-				if got := decodeCatalogText(t, string(payload)); !reflect.DeepEqual(got, want) {
+				if got := testutil.DecodeCatalogText(t, string(payload)); !reflect.DeepEqual(got, want) {
 					t.Fatalf("indexed=%v: decoded %#v, want %#v\nwire payload: %s", indexed, got, want, payload)
 				}
 			}
@@ -108,7 +110,7 @@ func TestCatalogRowLayout(t *testing.T) {
 }
 
 func loadFixtureRows(name string, indexed bool) ([]byte, error) {
-	catalog, err := loadConfigFixture(filepath.Join("testdata", "compact", name+".toml"))
+	catalog, err := loadConfigFixture(filepath.Join("..", "..", "testdata", "compact", name+".toml"))
 	if err != nil {
 		return nil, err
 	}
@@ -145,77 +147,4 @@ func TestCatalogPayloadSelection(t *testing.T) {
 			}
 		})
 	}
-}
-
-// decodeCatalogText follows the wire headers without using encoder types or catalog structs.
-func decodeCatalogText(t *testing.T, text string) map[string]any {
-	t.Helper()
-	var minified bytes.Buffer
-	if err := json.Compact(&minified, []byte(text)); err != nil || minified.String() != text {
-		t.Fatalf("invalid or non-minified JSON: %q (%v)", text, err)
-	}
-
-	var doc map[string]any
-	if err := json.Unmarshal([]byte(text), &doc); err != nil {
-		t.Fatal(err)
-	}
-	roleFields, compact := doc["role_fields"]
-	if !compact {
-		return doc
-	}
-	preferenceFields := doc["preference_fields"]
-	choices, indexed := doc["choices"]
-	var table []any
-	if indexed {
-		table = decodePositionalRows(t, preferenceFields, choices)
-	}
-	roles := decodePositionalRows(t, roleFields, doc["roles"])
-	for _, value := range roles {
-		role := value.(map[string]any)
-		if !indexed {
-			role["preferences"] = decodePositionalRows(t, preferenceFields, role["preferences"])
-			continue
-		}
-		references, ok := role["choice_indices"].([]any)
-		if !ok {
-			t.Fatalf("invalid choice indices: %v", role["choice_indices"])
-		}
-		preferences := make([]any, 0, len(references))
-		for _, reference := range references {
-			index, ok := reference.(float64)
-			if !ok || index < 0 || index >= float64(len(table)) || float64(int(index)) != index {
-				t.Fatalf("invalid choice index: %v", reference)
-			}
-			preferences = append(preferences, table[int(index)])
-		}
-		delete(role, "choice_indices")
-		role["preferences"] = preferences
-	}
-	return map[string]any{"roles": roles}
-}
-
-func decodePositionalRows(t *testing.T, fields, encoded any) []any {
-	t.Helper()
-	headers, headersOK := fields.([]any)
-	rows, rowsOK := encoded.([]any)
-	if !headersOK || !rowsOK {
-		t.Fatalf("invalid fields or rows: %v, %v", fields, encoded)
-	}
-	decoded := make([]any, 0, len(rows))
-	for _, encodedRow := range rows {
-		row, ok := encodedRow.([]any)
-		if !ok || len(row) > len(headers) {
-			t.Fatalf("invalid positional row: %v", encodedRow)
-		}
-		object := make(map[string]any, len(row))
-		for i, value := range row {
-			name, ok := headers[i].(string)
-			if !ok {
-				t.Fatalf("invalid field name: %v", headers[i])
-			}
-			object[name] = value
-		}
-		decoded = append(decoded, object)
-	}
-	return decoded
 }

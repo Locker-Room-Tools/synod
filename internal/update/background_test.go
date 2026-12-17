@@ -1,4 +1,4 @@
-package main
+package update
 
 import (
 	"bufio"
@@ -15,41 +15,14 @@ import (
 	"sync/atomic"
 	"testing"
 	"time"
-)
 
-func TestUpdateSettings(t *testing.T) {
-	for _, tt := range []struct {
-		config string
-		want   time.Duration
-	}{
-		{"", 0},
-		{"[updates]\ninterval = '1h'", 0},
-		{"[updates]\nenabled = false", 0},
-		{"[updates]\nenabled = true", 24 * time.Hour},
-		{"[updates]\nenabled = true\ninterval = '1h30m'", 90 * time.Minute},
-	} {
-		c, err := parseCatalog([]byte(tt.config))
-		if err != nil || c.updateInterval != tt.want {
-			t.Fatalf("%q: interval %s, error %v", tt.config, c.updateInterval, err)
-		}
-		for _, compact := range []bool{false, true} {
-			data, err := encodeCatalog(c, compact)
-			if err != nil || string(data) != `{"roles":[]}` {
-				t.Fatalf("unexpected payload %s: %v", data, err)
-			}
-		}
-	}
-	for _, cfg := range []string{"updates = true", "updates.auto = true", "updates.enabled = 1", "updates.interval = 42", "updates.interval = 'bad'", "updates.interval = '0s'", "updates.interval = '-1h'"} {
-		if _, err := parseCatalog([]byte(cfg)); err == nil || !strings.Contains(err.Error(), "updates") {
-			t.Errorf("expected updates error for %q, got %v", cfg, err)
-		}
-	}
-}
+	"github.com/Locker-Room-Tools/synod/internal/testutil"
+)
 
 func TestUpdateClaim(t *testing.T) {
 	dir := t.TempDir()
 	active := filepath.Join(dir, "synod")
-	writeConfig(t, active, oldExecutable, 0o755)
+	testutil.WriteFile(t, active, oldExecutable, 0o755)
 	info := fileInfo(t, active)
 	now := time.Date(2026, 1, 1, 0, 0, 0, 0, time.UTC)
 	claim := func() bool {
@@ -82,16 +55,16 @@ func TestUpdateClaim(t *testing.T) {
 	}
 
 	path := filepath.Join(dir, attemptFile)
-	writeConfig(t, path, "foreign data", 0o600)
+	testutil.WriteFile(t, path, "foreign data", 0o600)
 	if claim() {
 		t.Fatal("replaced an unknown state file")
 	}
-	assertFile(t, path, "foreign data")
+	testutil.AssertFile(t, path, "foreign data")
 }
 
 func TestCanceledUpdate(t *testing.T) {
 	path := filepath.Join(t.TempDir(), "synod")
-	writeConfig(t, path, oldExecutable, 0o755)
+	testutil.WriteFile(t, path, oldExecutable, 0o755)
 	ctx, cancel := context.WithCancel(t.Context())
 	defer cancel()
 	source := localRelease(t, "v1.10.0", "")
@@ -105,13 +78,13 @@ func TestCanceledUpdate(t *testing.T) {
 	if _, err := updateInstallation(ctx, path, fileInfo(t, path), "v1.9.0", fixtureAsset, "", source); err == nil {
 		t.Fatal("canceled update unexpectedly succeeded")
 	}
-	assertFile(t, path, oldExecutable)
+	testutil.AssertFile(t, path, oldExecutable)
 }
 
 func TestChangedInstallationDuringDownload(t *testing.T) {
 	dir := t.TempDir()
 	active := filepath.Join(dir, "synod"+executableSuffix())
-	writeConfig(t, active, oldExecutable, 0o755)
+	testutil.WriteFile(t, active, oldExecutable, 0o755)
 	original := fileInfo(t, active)
 	source := localRelease(t, "v1.10.0", "")
 	transport := source.client.Transport
@@ -120,7 +93,7 @@ func TestChangedInstallationDuringDownload(t *testing.T) {
 			if err := os.Rename(active, active+".old"); err != nil {
 				t.Fatal(err)
 			}
-			writeConfig(t, active, "newer local installation", 0o755)
+			testutil.WriteFile(t, active, "newer local installation", 0o755)
 		}
 		return transport.RoundTrip(req)
 	})
@@ -128,14 +101,14 @@ func TestChangedInstallationDuringDownload(t *testing.T) {
 	if err == nil || !strings.Contains(err.Error(), "changed") {
 		t.Fatalf("expected replacement rejection, got %v", err)
 	}
-	assertFile(t, active, "newer local installation")
+	testutil.AssertFile(t, active, "newer local installation")
 }
 
 // Use real tagged processes and an isolated proxy so no request can reach GitHub.
 func testManagedStartup(t *testing.T, home, binary string) {
 	config := filepath.Join(home, ".config", "synod", "synod.toml")
-	enabled := "[updates]\nenabled = true\n" + readmeConfig
-	writeConfig(t, config, enabled, 0o600)
+	enabled := "[updates]\nenabled = true\n" + testutil.ReadmeConfig
+	testutil.WriteFile(t, config, enabled, 0o600)
 	var requests atomic.Int32
 	started := make(chan struct{})
 	unblock := make(chan struct{})
@@ -155,22 +128,22 @@ func testManagedStartup(t *testing.T, home, binary string) {
 		return cmd
 	}
 	t.Run("override cannot enable updates", func(t *testing.T) {
-		ctx, s := startClient(t, command("--config", config))
-		assertCatalogJSON(t, callCatalog(t, ctx, s), roadmapCatalog)
+		ctx, s := testutil.StartClient(t, command("--config", config))
+		testutil.AssertCatalogJSON(t, testutil.CallCatalog(t, ctx, s), testutil.ExpectedCatalog)
 	})
 	if requests.Load() != 0 {
 		t.Fatal("override contacted GitHub")
 	}
 	t.Run("one check while two clients serve roles", func(t *testing.T) {
-		ctx, first := startClient(t, command())
+		ctx, first := testutil.StartClient(t, command())
 		select {
 		case <-started:
 		case <-ctx.Done():
 			t.Fatal("no background check")
 		}
-		ctx2, second := startClient(t, command())
-		assertCatalogJSON(t, callCatalog(t, ctx, first), roadmapCatalog)
-		assertCatalogJSON(t, callCatalog(t, ctx2, second), roadmapCatalog)
+		ctx2, second := testutil.StartClient(t, command())
+		testutil.AssertCatalogJSON(t, testutil.CallCatalog(t, ctx, first), testutil.ExpectedCatalog)
+		testutil.AssertCatalogJSON(t, testutil.CallCatalog(t, ctx2, second), testutil.ExpectedCatalog)
 		// Manual updates bypass the attempt marker and do not wait for the background download.
 		if output, err := command("update").CombinedOutput(); err == nil || !bytes.Contains(output, []byte("Forbidden")) {
 			t.Fatalf("manual update: %v, %s", err, output)
@@ -195,7 +168,7 @@ func testManagedStartup(t *testing.T, home, binary string) {
 			diagnostic <- line
 			io.Copy(io.Discard, reader)
 		}()
-		ctx, s := startClient(t, cmd)
+		ctx, s := testutil.StartClient(t, cmd)
 		select {
 		case msg := <-diagnostic:
 			if !strings.Contains(msg, "background update failed") || !strings.Contains(msg, "Forbidden") {
@@ -204,16 +177,16 @@ func testManagedStartup(t *testing.T, home, binary string) {
 		case <-ctx.Done():
 			t.Fatal("no retry observed")
 		}
-		assertCatalogJSON(t, callCatalog(t, ctx, s), roadmapCatalog)
+		testutil.AssertCatalogJSON(t, testutil.CallCatalog(t, ctx, s), testutil.ExpectedCatalog)
 	})
 	t.Run("offline restart", func(t *testing.T) {
-		ctx, s := startClient(t, command())
-		assertCatalogJSON(t, callCatalog(t, ctx, s), roadmapCatalog)
+		ctx, s := testutil.StartClient(t, command())
+		testutil.AssertCatalogJSON(t, testutil.CallCatalog(t, ctx, s), testutil.ExpectedCatalog)
 	})
 	if requests.Load() != 3 {
 		t.Fatalf("unexpected request count %d", requests.Load())
 	}
-	assertFile(t, config, enabled)
+	testutil.AssertFile(t, config, enabled)
 	if got, err := os.ReadFile(filepath.Join(home, ".local", "bin", attemptFile)); err != nil || len(got) == 0 {
 		t.Fatalf("missing attempt marker: %v", err)
 	}

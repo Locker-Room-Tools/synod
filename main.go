@@ -9,6 +9,8 @@ import (
 	"path/filepath"
 	"sync"
 
+	"github.com/Locker-Room-Tools/synod/internal/catalog"
+	"github.com/Locker-Room-Tools/synod/internal/update"
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 )
 
@@ -32,14 +34,14 @@ func main() {
 			name = "synod config path"
 		case "reload":
 			args = args[1:]
-			action = reload
+			action = catalog.Reload
 			name = "synod reload"
 		case "version", "update", "cleanup":
 			if len(args) != 1 {
 				fmt.Fprintf(os.Stderr, "usage: synod %s\n", args[0])
 				os.Exit(2)
 			}
-			if err := maintain(args[0]); err != nil {
+			if err := update.Run(args[0], version); err != nil {
 				fmt.Fprintf(os.Stderr, "synod %s: %v\n", args[0], err)
 				os.Exit(1)
 			}
@@ -103,13 +105,10 @@ func printConfigPath(path string) error {
 }
 
 func serve(path string, compact, defaultConfig bool) error {
-	// An existing marker predates this process; startup always reads the selected file.
-	marker, _ := readReloadMarker(path + reloadSuffix)
-	text, interval, err := loadSnapshot(path, nil, compact)
+	cache, interval, err := catalog.Open(path, compact)
 	if err != nil {
 		return err
 	}
-	cache := catalogCache{path: path, text: text, marker: marker, compact: compact}
 	description := "Read the configured roles and their ordered model preferences."
 	if compact {
 		description = "Read ordered role preferences. For rows use role_fields and preference_fields. choice_indices index choices from zero. Missing trailing fields are absent."
@@ -131,7 +130,7 @@ func serve(path string, compact, defaultConfig bool) error {
 			OpenWorldHint: &openWorld,
 		},
 	}, func(context.Context, *mcp.CallToolRequest, struct{}) (*mcp.CallToolResult, any, error) {
-		text, err := cache.snapshot()
+		text, err := cache.Snapshot()
 		if err != nil {
 			return nil, nil, err
 		}
@@ -139,13 +138,13 @@ func serve(path string, compact, defaultConfig bool) error {
 			Content: []mcp.Content{&mcp.TextContent{Text: text}},
 		}, nil, nil
 	})
-	if stableVersion.MatchString(version) {
+	if update.IsStable(version) {
 		if !defaultConfig {
 			interval = 0
 		}
 		ctx, cancel := context.WithCancel(context.Background())
 		var worker sync.WaitGroup
-		worker.Go(func() { maintainAtStartup(ctx, interval) })
+		worker.Go(func() { update.AtStartup(ctx, version, interval) })
 		// Cancel downloads before waiting for maintenance to release local resources.
 		defer worker.Wait()
 		defer cancel()
