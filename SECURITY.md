@@ -16,7 +16,9 @@ On first use the launcher may fetch the latest published server and checksums fr
 
 ## Maintainers
 
-GitHub scans Go and Actions with the extended CodeQL suite. Dependabot checks Go modules and workflow actions weekly. Security updates, secret scanning and push protection are enabled in the repository settings.
+The [CodeQL workflow](.github/workflows/codeql.yml) scans Go, Python and GitHub Actions with `security-extended` on pushes and pull requests to `dev` and `main`. It also runs weekly on `main` and supports manual runs from the Actions tab.
+
+Dependabot checks Go modules and workflow actions weekly. Security updates, secret scanning and push protection are enabled in the repository settings.
 
 CI checks module integrity and runs [govulncheck](https://go.dev/doc/security/vuln/) on macOS, Linux and Windows for pull requests, manual releases and a weekly audit. Use an up-to-date Go toolchain when reproducing findings. The Go version in `go.mod` specifies the minimum language version.
 
