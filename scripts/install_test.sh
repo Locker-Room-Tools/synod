@@ -21,6 +21,11 @@ STUB
 cat > "$root/curl" <<'STUB'
 #!/bin/sh
 set -eu
+if [ "$1" = -fsSL ]; then
+    [ "$2" = "https://raw.githubusercontent.com/Locker-Room-Tools/synod/main/plugins/synod/install.sh" ]
+    cat "$HOME/install.sh"
+    exit
+fi
 while [ "$1" != --output ]; do shift; done
 case "$3" in
     https://github.com/Locker-Room-Tools/synod/releases/latest/download/checksums.txt) cp "$HOME/manifest" "$2" ;;
@@ -110,7 +115,12 @@ printf 'unmanaged' > "$target"
 reject "already exists" sh "$installer"
 [ "$(cat "$target")" = unmanaged ]
 unlink "$target"
-sh "$installer"
+# Run the documented command outside the checkout with only the downloaded script.
+cp "$(dirname "$installer")/../plugins/synod/install.sh" "$HOME/install.sh"
+(
+    cd "$root"
+    script=$(curl -fsSL https://raw.githubusercontent.com/Locker-Room-Tools/synod/main/plugins/synod/install.sh) && sh -c "$script"
+)
 [ -x "$target" ]
 [ ! -L "$receipt" ] && [ -f "$receipt" ] && [ ! -s "$receipt" ]
 cmp "$HOME/payload" "$target"

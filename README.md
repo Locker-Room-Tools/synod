@@ -21,30 +21,31 @@ Synod is a local MCP server. Define roles such as implementation and review in T
 
 ## Quick start
 
-Choose one connection per client. For the bundled skill and MCP server, follow the [plugin guide](docs/plugins.md) for Codex or Claude Code. For a direct MCP connection, start with the standalone installer below.
+For Codex or Claude Code, the [plugin](docs/plugins.md) bundles the delegation skill and starts Synod on demand. For a direct MCP connection, install the standalone binary with one command.
 
-Download **Source code (zip)** from the [latest release](https://github.com/Locker-Room-Tools/synod/releases/latest) and extract it. The installers verify the binary checksum and leave existing configurations alone. Supported platforms include macOS, Linux and Windows on amd64 and arm64.
-
-For macOS or Linux, open the extracted folder in a terminal and run the following. On Windows, use the [PowerShell instructions](docs/installation.md#windows-powershell-7).
+**macOS and Linux**
 
 ```sh
-sh scripts/install.sh
-bin="$HOME/.local/bin/synod"
-"$bin" version
-config=$("$bin" config path)
-mkdir -p "$(dirname "$config")"
-cp -n synod.example.toml "$config"
+script=$(curl -fsSL https://raw.githubusercontent.com/Locker-Room-Tools/synod/main/plugins/synod/install.sh) && sh -c "$script"
 ```
+
+**Windows (PowerShell)**
+
+```powershell
+& ([scriptblock]::Create((irm -UseBasicParsing 'https://raw.githubusercontent.com/Locker-Room-Tools/synod/main/plugins/synod/install.ps1')))
+```
+
+The commands run the installer from `main` and verify the latest release binary against its SHA-256 checksum. See [installation and updates](docs/installation.md) for requirements and manual steps.
 
 ### Set up your roles
 
-Edit `~/.config/synod/synod.toml` yourself or ask your agent to follow the [setup guide](docs/setup.md). If the agent cannot read this checkout, attach the guide to your message.
+Create `~/.config/synod/synod.toml` using the [example](synod.example.toml) or ask your agent to follow the [setup guide](docs/setup.md). Replace example models with your own choices. If the agent cannot open the guide, attach it to your message.
 
 > Follow the Synod setup guide in `docs/setup.md`. Ask me what I delegate and which models, reasoning efforts and fallbacks I prefer. Show me the proposed TOML or diff before saving. After I approve, save it and verify the roles without launching any agents.
 
 ### Direct MCP connection
 
-Use the full executable path if you only need the tool or manage the binary yourself.
+Skip this step if you installed the plugin. For a standalone install, set `bin="$HOME/.local/bin/synod"` in your shell or `$bin = Join-Path $HOME '.local\bin\synod.exe'` in PowerShell, then register one server per client.
 
 | Client | Command |
 | --- | --- |

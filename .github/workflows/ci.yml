@@ -36,6 +36,16 @@ jobs:
         with:
           persist-credentials: false
           fetch-depth: 2
+      - name: Match documented install commands to the installer tests
+        if: github.event_name == 'pull_request' && github.base_ref == 'dev'
+        shell: bash
+        run: |
+          for fixture in scripts/install_test.sh scripts/install_test.ps1; do
+            command=$(grep -E '(curl |irm ).*raw\.githubusercontent\.com' "$fixture" | sed 's/^[[:space:]]*//')
+            for doc in README.md docs/installation.md; do
+              grep -Fxq "$command" "$doc" || { echo "Missing in $doc: $command" >&2; exit 1; }
+            done
+          done
       - id: diff
         if: github.event_name == 'pull_request' && github.base_ref == 'dev'
         shell: bash
@@ -91,9 +101,11 @@ jobs:
       - run: go test -race -count=1 ./...
         env:
           SYNOD_REQUIRE_RELEASE_FIXTURES: '1'
-      - if: runner.os != 'Windows'
+      - name: Test shell one-liner, installer and launcher
+        if: runner.os != 'Windows'
         run: sh scripts/install_test.sh
-      - if: runner.os == 'Windows'
+      - name: Test PowerShell one-liner, installer and launcher
+        if: runner.os == 'Windows'
         run: ./scripts/install_test.ps1
       - name: Install pinned native clients in a temporary directory
         shell: pwsh
