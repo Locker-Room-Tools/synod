@@ -4,29 +4,38 @@ Synod publishes standalone binaries for macOS, Linux and Windows on arm64 and am
 
 ## Install a release
 
-Download **Source code (zip)** from the [latest GitHub release](https://github.com/Locker-Room-Tools/synod/releases/latest) and extract it, or use a trusted checkout. From the project root, run the installer for your platform. It downloads the latest stable binary and `checksums.txt`, verifies the SHA-256 digest and refuses to overwrite an existing destination.
+If you use the [Codex or Claude Code plugin](plugins.md), skip the standalone installer. The plugin launcher checks for a compatible executable on first use and installs it if missing. Both paths use the same binary and [role catalog](setup.md).
 
-| Platform | Command | Installed path |
-| --- | --- | --- |
-| macOS or Linux, arm64 or amd64 | `sh scripts/install.sh` | `~/.local/bin/synod` |
-| Windows, arm64 or amd64, PowerShell 7+ | `pwsh -File scripts/install.ps1` | `$HOME\.local\bin\synod.exe` |
+For standalone use, run the command for your platform from any directory. It downloads and runs the installer from this repository's `main` branch. The installer selects the latest stable [GitHub release](https://github.com/Locker-Room-Tools/synod/releases/latest) for amd64 or arm64, checks the binary against `checksums.txt` and refuses to overwrite an existing executable. To upgrade, use [`synod update`](#maintain-an-installation).
 
-The shell script requires curl and either sha256sum or shasum. Use ordinary directories for `.local` and `.local/bin`. The scripts leave your shell profile and configuration alone.
+**macOS and Linux**
 
-Keep the source tree together. See the [plugin guide](plugins.md#before-first-use) for packages that can install the executable on first use.
+```sh
+script=$(curl -fsSL https://raw.githubusercontent.com/Locker-Room-Tools/synod/main/plugins/synod/install.sh) && sh -c "$script"
+```
+
+**Windows (PowerShell)**
+
+```powershell
+& ([scriptblock]::Create((irm -UseBasicParsing 'https://raw.githubusercontent.com/Locker-Room-Tools/synod/main/plugins/synod/install.ps1')))
+```
+
+On macOS and Linux, the installer needs a POSIX shell, `curl`, `link` and either `sha256sum` or `shasum`. On Windows, use Windows PowerShell 5.1 or PowerShell 7+. Keep `.local` and `.local/bin` as ordinary directories. Neither installer edits your shell profile or role catalog.
+
+To review the script before running it, inspect [install.sh](../plugins/synod/install.sh) or [install.ps1](../plugins/synod/install.ps1) in a trusted checkout. From its root, run `sh scripts/install.sh` or `pwsh -File scripts/install.ps1`. The wrappers in `scripts/` require the checkout.
 
 ## Configure roles and connect Codex
 
-Run the commands for your platform from the same directory. They print the installed version, copy [synod.example.toml](../synod.example.toml) only if the configuration is missing, and register the installed binary with Codex. For a [plugin connection](plugins.md) or a [direct Claude Code connection](agents.md#connect-a-client-directly), skip the last `codex mcp add` line and follow the corresponding guide.
+Create `~/.config/synod/synod.toml` using the [setup guide](setup.md). You can also save the [example catalog](../synod.example.toml) at that path if the file is missing. Replace the sample models with your own choices before connecting.
+
+The commands below verify the installed version, print the catalog path and register one direct Codex connection. If you use the plugin or [another client](agents.md#connect-a-client-directly), skip the last line.
 
 ### macOS and Linux
 
 ```sh
 bin="$HOME/.local/bin/synod"
 "$bin" version
-config=$("$bin" config path)
-mkdir -p "$(dirname "$config")"
-cp -n synod.example.toml "$config"
+"$bin" config path
 codex mcp add synod -- "$bin"
 ```
 
@@ -35,19 +44,15 @@ codex mcp add synod -- "$bin"
 ```powershell
 $bin = Join-Path $HOME '.local\bin\synod.exe'
 & $bin version
-$config = & $bin config path
-if (-not (Test-Path -LiteralPath $config)) {
-    [IO.Directory]::CreateDirectory((Split-Path -Parent $config)) | Out-Null
-    [IO.File]::Copy((Resolve-Path .\synod.example.toml).Path, $config)
-}
+& $bin config path
 codex mcp add synod -- $bin
 ```
 
-Edit `$config` to replace the example models with your own choices. Start a new Codex session and ask the lead to call `synod_roles` with `{}`. Check the role names and fallback order against your file.
+Start a new Codex session and ask the lead to call `synod_roles` with `{}`. Check the role names and fallback order against your file.
 
 ## Maintain an installation
 
-Use the full path from the table if the directory is outside your shell's search path.
+If `.local/bin` is outside your `PATH`, use `"$HOME/.local/bin/synod"` on macOS and Linux or `& "$HOME\.local\bin\synod.exe"` in PowerShell.
 
 - `synod version` prints the running build version without opening the configuration.
 - `synod update` checks GitHub for a newer stable release, verifies the download and saves the previous binary under `~/.local/bin/.synod-backups/`. Restart the MCP server through the client to run the new binary.
