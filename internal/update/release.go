@@ -1,4 +1,4 @@
-package main
+package update
 
 import (
 	"context"
@@ -22,7 +22,13 @@ const executableLimit = 128 << 20
 
 var stableVersion = regexp.MustCompile(`^v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$`)
 
+// IsStable reports whether tag identifies a stable Synod release.
+func IsStable(tag string) bool {
+	return stableVersion.MatchString(tag)
+}
+
 type releaseSource struct {
+	version  string
 	client   *http.Client
 	metadata string
 	download string
@@ -37,8 +43,9 @@ type release struct {
 	} `json:"assets"`
 }
 
-func githubReleases() releaseSource {
+func githubReleases(version string) releaseSource {
 	return releaseSource{
+		version: version,
 		client: &http.Client{
 			Timeout: 90 * time.Second,
 			CheckRedirect: func(req *http.Request, via []*http.Request) error {
@@ -62,7 +69,7 @@ func (source releaseSource) latest(ctx context.Context) (release, error) {
 	if err := json.Unmarshal(data, &result); err != nil {
 		return release{}, fmt.Errorf("invalid release metadata: %w", err)
 	}
-	if result.Draft || result.Prerelease || !stableVersion.MatchString(result.Tag) {
+	if result.Draft || result.Prerelease || !IsStable(result.Tag) {
 		return release{}, fmt.Errorf("latest GitHub release does not have a stable version tag")
 	}
 	return result, nil
@@ -152,7 +159,7 @@ func (source releaseSource) get(ctx context.Context, url, name, accept string) (
 	if accept != "" {
 		req.Header.Set("Accept", accept)
 	}
-	req.Header.Set("User-Agent", "Synod/"+version)
+	req.Header.Set("User-Agent", "Synod/"+source.version)
 	response, err := source.client.Do(req)
 	if err != nil {
 		return nil, fmt.Errorf("download %s: %w", name, err)

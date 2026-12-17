@@ -1,4 +1,4 @@
-package main
+package update
 
 import (
 	"context"
@@ -18,12 +18,13 @@ const (
 	backupMarkerSuffix = ".managed"
 )
 
-func maintain(command string) error {
+// Run handles the version, update and cleanup commands.
+func Run(command, version string) error {
 	if command == "version" {
 		fmt.Println(version)
 		return nil
 	}
-	if command == "update" && !stableVersion.MatchString(version) {
+	if command == "update" && !IsStable(version) {
 		return fmt.Errorf("self-update requires an installed stable release (current version %s)", version)
 	}
 	suffix := executableSuffix()
@@ -50,7 +51,7 @@ func maintain(command string) error {
 		return fmt.Errorf("no release asset for %s/%s", runtime.GOOS, runtime.GOARCH)
 	}
 	asset := releaseAsset()
-	latest, err := updateInstallation(context.Background(), active, original, version, asset, suffix, githubReleases())
+	latest, err := updateInstallation(context.Background(), active, original, version, asset, suffix, githubReleases(version))
 	if err != nil {
 		return err
 	}
@@ -380,7 +381,7 @@ func parseBackupName(name, suffix string) (string, string, bool) {
 	name, prefixOK := strings.CutPrefix(name, "synod-")
 	name, suffixOK := strings.CutSuffix(name, suffix)
 	tag, hash, separator := strings.Cut(name, "-")
-	return tag, hash, prefixOK && suffixOK && separator && stableVersion.MatchString(tag) && validChecksum(hash)
+	return tag, hash, prefixOK && suffixOK && separator && IsStable(tag) && validChecksum(hash)
 }
 
 func fileChecksum(path string) (string, error) {

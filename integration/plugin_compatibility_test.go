@@ -1,4 +1,4 @@
-package main
+package integration
 
 import (
 	"archive/zip"
@@ -11,6 +11,9 @@ import (
 	"strconv"
 	"strings"
 	"testing"
+
+	"github.com/Locker-Room-Tools/synod/internal/testutil"
+	"github.com/Locker-Room-Tools/synod/internal/update"
 )
 
 const pluginSource = "plugins/synod"
@@ -22,6 +25,7 @@ type installedPluginFixture struct {
 }
 
 func TestPluginCompatibility(t *testing.T) {
+	t.Chdir("..")
 	minimum := strings.TrimSpace(string(readCompatibilityFile(t, filepath.Join(pluginSource, "minimum-version"))))
 	candidate := "v" + nextCompatibilityPatch(t, minimum)
 	clients := []string{"codex", "claude"}
@@ -75,7 +79,7 @@ func TestPluginCompatibility(t *testing.T) {
 			if got := compatibilityManifestVersion(t, packages[i].dir, client); got != rollback {
 				t.Fatalf("%s rollback package version = %s, want %s", client, got, rollback)
 			}
-			assertFile(t, filepath.Join(packages[i].dir, skill), string(readCompatibilityFile(t, filepath.Join(previous, skill))))
+			testutil.AssertFile(t, filepath.Join(packages[i].dir, skill), string(readCompatibilityFile(t, filepath.Join(previous, skill))))
 			check(client + " refreshes to the rollback")
 		}
 	})
@@ -124,19 +128,15 @@ func buildCompatibilityServer(t *testing.T, source, root, version string) string
 	t.Helper()
 	home := filepath.Join(root, "test home")
 	config := filepath.Join(home, ".config", "synod", "synod.toml")
-	writeConfig(t, config, "[roles.'проверка']\npreferences = [{model='unit/one'}]\n", 0o600)
-	bin := filepath.Join(home, ".local", "bin", "synod"+executableSuffix())
+	testutil.WriteFile(t, config, "[roles.'проверка']\npreferences = [{model='unit/one'}]\n", 0o600)
+	bin := pluginBinary(home)
 	build := exec.CommandContext(t.Context(), "go", "build", "-buildvcs=false", "-ldflags", "-X main.version="+version, "-o", bin, ".")
 	build.Dir = source
 	build.Env = append(os.Environ(), "GOPROXY=off", "GOSUMDB=off", "GOTOOLCHAIN=local")
 	if data, err := build.CombinedOutput(); err != nil {
 		t.Fatalf("build Synod %s: %v\n%s", version, err, data)
 	}
-	digest, err := fileChecksum(bin)
-	if err != nil {
-		t.Fatal(err)
-	}
-	writeConfig(t, installReceipt(bin, digest), "", 0o600)
+	testutil.WriteFile(t, receiptPath(t, bin), "", 0o600)
 	return home
 }
 
@@ -162,7 +162,7 @@ func installCompatibilityPlugin(t *testing.T, source, root, client, override str
 		if err != nil {
 			t.Fatal(err)
 		}
-		writeConfig(t, path, string(data), 0o644)
+		testutil.WriteFile(t, path, string(data), 0o644)
 	}
 	return installedPluginFixture{dir: dir, client: client}
 }
@@ -177,7 +177,7 @@ func compatibilityManifestVersion(t *testing.T, dir, client string) string {
 		Version string `json:"version"`
 	}
 	readCompatibilityJSON(t, compatibilityManifestPath(dir, client), &manifest)
-	if !stableVersion.MatchString("v" + manifest.Version) {
+	if !update.IsStable("v" + manifest.Version) {
 		t.Fatalf("%s fixture has an invalid plugin version %q", client, manifest.Version)
 	}
 	return manifest.Version
@@ -185,7 +185,7 @@ func compatibilityManifestVersion(t *testing.T, dir, client string) string {
 
 func nextCompatibilityPatch(t *testing.T, tag string) string {
 	t.Helper()
-	if !stableVersion.MatchString(tag) {
+	if !update.IsStable(tag) {
 		t.Fatalf("invalid fixture release tag %q", tag)
 	}
 	patchStart := strings.LastIndexByte(tag, '.') + 1
@@ -240,14 +240,14 @@ func checkCompatibilityLookup(t *testing.T, pkg installedPluginFixture, root, ho
 	launch.Dir = cwd
 	launch.Env = append(os.Environ(), "HOME="+home, "USERPROFILE="+home, "PATH="+path,
 		"TEMP="+root, "TMP="+root, "TMPDIR="+root, "NO_PROXY=", "HTTPS_PROXY=http://127.0.0.1:1")
-	ctx, session := startClient(t, launch)
+	ctx, session := testutil.StartClient(t, launch)
 	if got := session.InitializeResult().ServerInfo.Version; got != version {
 		t.Fatalf("server version = %s, want %s", got, version)
 	}
 	if !strings.Contains(listCatalogTool(t, ctx, session).Description, "choice_indices") {
 		t.Fatal("MCP command did not enable compact mode")
 	}
-	assertCatalogJSON(t, callCatalog(t, ctx, session), `{"roles":[{"name":"проверка","preferences":[{"model":"unit/one"}]}]}`)
+	testutil.AssertCatalogJSON(t, testutil.CallCatalog(t, ctx, session), `{"roles":[{"name":"проверка","preferences":[{"model":"unit/one"}]}]}`)
 }
 
 func readCompatibilityJSON(t *testing.T, path string, target any) {
