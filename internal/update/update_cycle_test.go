@@ -1,4 +1,4 @@
-package main
+package update
 
 import (
 	"context"
@@ -13,6 +13,8 @@ import (
 	"sync/atomic"
 	"testing"
 	"time"
+
+	"github.com/Locker-Room-Tools/synod/internal/testutil"
 )
 
 type cycleRelease struct {
@@ -65,7 +67,7 @@ func TestManagedUpdateCycle(t *testing.T) {
 	overlay := releaseFixtureOverlay(t, buildDir, server.URL)
 	build := func(tag, path string) cycleRelease {
 		t.Helper()
-		cmd := exec.CommandContext(t.Context(), "go", "build", "-overlay", overlay, "-ldflags", "-X main.version="+tag, "-o", path, ".")
+		cmd := exec.CommandContext(t.Context(), "go", "build", "-overlay", overlay, "-ldflags", "-X main.version="+tag, "-o", path, "../..")
 		if output, err := cmd.CombinedOutput(); err != nil {
 			t.Fatalf("build %s: %v\n%s", tag, err, output)
 		}
@@ -79,7 +81,7 @@ func TestManagedUpdateCycle(t *testing.T) {
 	next := build("v1.10.0", filepath.Join(buildDir, "next"+executableSuffix()))
 	last := build("v1.11.0", filepath.Join(buildDir, "last"+executableSuffix()))
 	oldReceipt := installReceipt(active, original.digest)
-	writeConfig(t, oldReceipt, "", 0o600)
+	testutil.WriteFile(t, oldReceipt, "", 0o600)
 	command := func(path string, args ...string) *exec.Cmd {
 		cmd := exec.CommandContext(t.Context(), path, args...)
 		cmd.Env = []string{"HOME=" + home, "USERPROFILE=" + home, "HTTP_PROXY=" + server.URL, "HTTPS_PROXY=" + server.URL}
@@ -87,14 +89,14 @@ func TestManagedUpdateCycle(t *testing.T) {
 	}
 	serveOnce := func(t *testing.T, tag string) context.Context {
 		t.Helper()
-		ctx, session := startClient(t, command(active))
+		ctx, session := testutil.StartClient(t, command(active))
 		if got := session.InitializeResult().ServerInfo.Version; got != tag {
 			t.Fatalf("MCP server version = %s, want %s", got, tag)
 		}
-		assertCatalogJSON(t, callCatalog(t, ctx, session), roadmapCatalog)
+		testutil.AssertCatalogJSON(t, testutil.CallCatalog(t, ctx, session), testutil.ExpectedCatalog)
 		return ctx
 	}
-	writeConfig(t, config, readmeConfig, 0o600)
+	testutil.WriteFile(t, config, testutil.ReadmeConfig, 0o600)
 	t.Run("omitted opt-in stays offline", func(t *testing.T) {
 		serveOnce(t, original.tag)
 	})
@@ -106,29 +108,29 @@ func TestManagedUpdateCycle(t *testing.T) {
 		t.Fatalf("startup without opt-in left an attempt marker: %v", err)
 	}
 
-	enabled := "[updates]\nenabled = true\n" + readmeConfig
-	writeConfig(t, config, enabled, 0o600)
+	enabled := "[updates]\nenabled = true\n" + testutil.ReadmeConfig
+	testutil.WriteFile(t, config, enabled, 0o600)
 	ready := make(chan struct{})
 	next.wait = ready
 	latest.Store(&next)
 	t.Run("connected client keeps serving after activation", func(t *testing.T) {
-		ctx, session := startClient(t, command(active))
+		ctx, session := testutil.StartClient(t, command(active))
 		if got := session.InitializeResult().ServerInfo.Version; got != original.tag {
 			t.Fatalf("MCP server version = %s, want %s", got, original.tag)
 		}
-		before := callCatalog(t, ctx, session)
-		assertCatalogJSON(t, before, roadmapCatalog)
+		before := testutil.CallCatalog(t, ctx, session)
+		testutil.AssertCatalogJSON(t, before, testutil.ExpectedCatalog)
 		close(ready)
 
 		// Activation removes the previous receipt after replacing the executable.
 		waitForRemoval(t, ctx, oldReceipt)
-		if got := callCatalog(t, ctx, session); got != before {
+		if got := testutil.CallCatalog(t, ctx, session); got != before {
 			t.Fatalf("active session catalog changed: %q", got)
 		}
 		t.Run("next launch uses the new executable", func(t *testing.T) { serveOnce(t, next.tag) })
 	})
-	assertFile(t, config, enabled)
-	assertFile(t, installReceipt(active, next.digest), "")
+	testutil.AssertFile(t, config, enabled)
+	testutil.AssertFile(t, installReceipt(active, next.digest), "")
 	marker, err := os.ReadFile(attempt)
 	if err != nil {
 		t.Fatal(err)
@@ -137,13 +139,13 @@ func TestManagedUpdateCycle(t *testing.T) {
 		t.Fatalf("background requests = %d, executable downloads = %d", requests.Load(), downloads.Load())
 	}
 
-	disabled := "[updates]\nenabled = false\n" + readmeConfig
-	writeConfig(t, config, disabled, 0o600)
+	disabled := "[updates]\nenabled = false\n" + testutil.ReadmeConfig
+	testutil.WriteFile(t, config, disabled, 0o600)
 	latest.Store(&last)
 	if output, err := command(active, "update").CombinedOutput(); err != nil || !strings.Contains(string(output), "Updated Synod from "+next.tag+" to "+last.tag) {
 		t.Fatalf("manual update after a recent background update: %v, %s", err, output)
 	}
-	assertFile(t, attempt, string(marker))
+	testutil.AssertFile(t, attempt, string(marker))
 	if requests.Load() != 6 || downloads.Load() != 2 {
 		t.Fatalf("requests after manual update = %d, executable downloads = %d", requests.Load(), downloads.Load())
 	}
@@ -165,7 +167,7 @@ func TestManagedUpdateCycle(t *testing.T) {
 		t.Fatalf("opted-out startup left an attempt marker: %v", err)
 	}
 	rollback := backup(next)
-	assertFile(t, rollback+backupMarkerSuffix, backupMarkerContents(rollback))
+	testutil.AssertFile(t, rollback+backupMarkerSuffix, backupMarkerContents(rollback))
 	if output, err := command(rollback, "version").CombinedOutput(); err != nil || strings.TrimSpace(string(output)) != next.tag {
 		t.Fatalf("retained rollback version: %v, %s", err, output)
 	}
@@ -183,8 +185,8 @@ func TestManagedUpdateCycle(t *testing.T) {
 		t.Fatalf("requests after rejected releases = %d, executable downloads = %d", requests.Load(), downloads.Load())
 	}
 	t.Run("rejected releases leave the installation usable", func(t *testing.T) { serveOnce(t, last.tag) })
-	assertFile(t, installReceipt(active, last.digest), "")
-	assertFile(t, config, disabled)
+	testutil.AssertFile(t, installReceipt(active, last.digest), "")
+	testutil.AssertFile(t, config, disabled)
 }
 
 func waitForRemoval(t *testing.T, ctx context.Context, path string) {
@@ -221,12 +223,12 @@ func releaseFixtureOverlay(t *testing.T, dir, origin string) string {
 	}
 	replacement := filepath.Join(dir, "release.go")
 	text := strings.NewReplacer(releaseMetadataURL, origin+"/latest", releaseDownloadURL, origin+"/download").Replace(string(source))
-	writeConfig(t, replacement, text, 0o600)
+	testutil.WriteFile(t, replacement, text, 0o600)
 	overlay := filepath.Join(dir, "overlay.json")
 	data, err := json.Marshal(map[string]map[string]string{"Replace": {path: replacement}})
 	if err != nil {
 		t.Fatal(err)
 	}
-	writeConfig(t, overlay, string(data), 0o600)
+	testutil.WriteFile(t, overlay, string(data), 0o600)
 	return overlay
 }

@@ -1,4 +1,4 @@
-package main
+package integration
 
 import (
 	"bytes"
@@ -14,17 +14,19 @@ import (
 	"strconv"
 	"strings"
 	"testing"
-	"time"
 
+	"github.com/Locker-Room-Tools/synod/internal/testutil"
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 )
 
+const reloadSuffix = ".synod-reload"
 const projectConfig = "[roles.project]\npreferences = [{model='local/project'}]\n"
 const projectCatalog = `{"roles":[{"name":"project","preferences":[{"model":"local/project"}]}]}`
 const editedConfig = "[roles.edited]\npreferences = []\n"
 const editedCatalog = `{"roles":[{"name":"edited","preferences":[]}]}`
 
 func TestSynodProcess(t *testing.T) {
+	t.Chdir("..")
 	binary := filepath.Join(t.TempDir(), "synod")
 	if runtime.GOOS == "windows" {
 		binary += ".exe"
@@ -42,7 +44,7 @@ func TestSynodProcess(t *testing.T) {
 	project := filepath.Join(root, "project")
 	defaultPath := filepath.Join(home, ".config", "synod", "synod.toml")
 	overridePath := filepath.Join(project, "prefs.toml")
-	writeConfig(t, filepath.Join(project, "synod.toml"), projectConfig, 0o400)
+	testutil.WriteFile(t, filepath.Join(project, "synod.toml"), projectConfig, 0o400)
 
 	command := func(home string, args ...string) *exec.Cmd {
 		cmd := exec.CommandContext(t.Context(), binary, args...)
@@ -111,7 +113,7 @@ func TestSynodProcess(t *testing.T) {
 		assertStartupFailure(t, command(home), defaultPath, "read configuration")
 	})
 
-	writeConfig(t, defaultPath, readmeConfig, 0o400)
+	testutil.WriteFile(t, defaultPath, testutil.ReadmeConfig, 0o400)
 
 	t.Run("missing override", func(t *testing.T) {
 		assertStartupFailure(t, command(home, "--config", "missing.toml"), "missing.toml", "read configuration")
@@ -127,7 +129,7 @@ func TestSynodProcess(t *testing.T) {
 
 	t.Run("permission denied", func(t *testing.T) {
 		path := filepath.Join(project, "unreadable.toml")
-		writeConfig(t, path, readmeConfig, 0)
+		testutil.WriteFile(t, path, testutil.ReadmeConfig, 0)
 		if _, err := os.ReadFile(path); !errors.Is(err, fs.ErrPermission) {
 			t.Skip("process can read files without read permissions")
 		}
@@ -136,24 +138,24 @@ func TestSynodProcess(t *testing.T) {
 
 	t.Run("malformed configuration", func(t *testing.T) {
 		path := filepath.Join(project, "malformed.toml")
-		writeConfig(t, path, "roles = [ # private comment\n", 0o400)
+		testutil.WriteFile(t, path, "roles = [ # private comment\n", 0o400)
 		assertStartupFailure(t, command(home, "--config", path), path, "invalid TOML")
 	})
 
 	t.Run("invalid configuration", func(t *testing.T) {
 		path := filepath.Join(project, "invalid.toml")
-		writeConfig(t, path, "[roles.review]\npreferences = [{model='a/b'}, {model='a/c', effort=1}]", 0o400)
+		testutil.WriteFile(t, path, "[roles.review]\npreferences = [{model='a/b'}, {model='a/c', effort=1}]", 0o400)
 		assertStartupFailure(t, command(home, "--config", path), path, `role "review", entry 2: effort`)
 	})
 
 	t.Run("default tool discovery and calls", func(t *testing.T) {
-		ctx, session := startClient(t, command(home))
+		ctx, session := testutil.StartClient(t, command(home))
 		guidance := session.InitializeResult().Instructions
 		if !strings.Contains(guidance, "synod_roles") || !strings.Contains(guidance, "never authorizes") {
 			t.Fatalf("missing delegation guidance: %q", guidance)
 		}
 		listCatalogTool(t, ctx, session)
-		assertCatalogJSON(t, callCatalog(t, ctx, session), roadmapCatalog)
+		testutil.AssertCatalogJSON(t, testutil.CallCatalog(t, ctx, session), testutil.ExpectedCatalog)
 		result, err := session.CallTool(ctx, &mcp.CallToolParams{
 			Name:      "synod_roles",
 			Arguments: map[string]string{"role": "backend-review"},
@@ -161,7 +163,7 @@ func TestSynodProcess(t *testing.T) {
 		if err == nil && !result.IsError {
 			t.Fatalf("unexpected success for extra arguments: %+v", result)
 		}
-		assertCatalogJSON(t, callCatalog(t, ctx, session), roadmapCatalog)
+		testutil.AssertCatalogJSON(t, testutil.CallCatalog(t, ctx, session), testutil.ExpectedCatalog)
 	})
 
 	t.Run("compact discovery and reload", func(t *testing.T) {
@@ -175,9 +177,9 @@ func TestSynodProcess(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		writeConfig(t, configPath, string(reordered), 0o600)
-		ctx, session := startClient(t, command(compactHome, "--compact"))
-		defaultCtx, defaultSession := startClient(t, command(compactHome))
+		testutil.WriteFile(t, configPath, string(reordered), 0o600)
+		ctx, session := testutil.StartClient(t, command(compactHome, "--compact"))
+		defaultCtx, defaultSession := testutil.StartClient(t, command(compactHome))
 		compactDescription := listCatalogTool(t, ctx, session).Description
 		defaultDescription := listCatalogTool(t, defaultCtx, defaultSession).Description
 		if !strings.Contains(compactDescription, "choice_indices") ||
@@ -192,57 +194,57 @@ func TestSynodProcess(t *testing.T) {
 			t.Fatalf("unexpected success for format argument: %+v", result)
 		}
 
-		original := callCatalog(t, ctx, session)
-		v1 := callCatalog(t, defaultCtx, defaultSession)
+		original := testutil.CallCatalog(t, ctx, session)
+		v1 := testutil.CallCatalog(t, defaultCtx, defaultSession)
 		if !strings.Contains(original, `"choices":`) || strings.Contains(v1, `"role_fields":`) {
 			t.Fatalf("expected indexed and v1 catalogs, got %s and %s", original, v1)
 		}
-		if !reflect.DeepEqual(decodeCatalogText(t, original), decodeCatalogText(t, v1)) {
+		if !reflect.DeepEqual(testutil.DecodeCatalogText(t, original), testutil.DecodeCatalogText(t, v1)) {
 			t.Fatalf("indexed and v1 differ: %s and %s", original, v1)
 		}
 
-		writeConfig(t, configPath, "[roles.invalid]\npreferences = [{model=42}]", 0o600)
+		testutil.WriteFile(t, configPath, "[roles.invalid]\npreferences = [{model=42}]", 0o600)
 		assertStartupFailure(t, command(compactHome, "reload"), configPath, "model")
-		if got := callCatalog(t, ctx, session); got != original {
+		if got := testutil.CallCatalog(t, ctx, session); got != original {
 			t.Fatalf("rejected reload changed indexed response to %s", got)
 		}
 
-		writeConfig(t, configPath, string(example), 0o600)
-		if got := callCatalog(t, ctx, session); got != original {
+		testutil.WriteFile(t, configPath, string(example), 0o600)
+		if got := testutil.CallCatalog(t, ctx, session); got != original {
 			t.Fatalf("unsignaled edit changed indexed response to %s", got)
 		}
 		runReload(t, command(compactHome, "reload"))
-		writeConfig(t, configPath, string(reordered), 0o600)
+		testutil.WriteFile(t, configPath, string(reordered), 0o600)
 		assertReloadError(t, ctx, session)
 
-		writeConfig(t, configPath, string(example), 0o600)
+		testutil.WriteFile(t, configPath, string(example), 0o600)
 		runReload(t, command(compactHome, "reload"))
-		inline := callCatalog(t, ctx, session)
-		v1 = callCatalog(t, defaultCtx, defaultSession)
+		inline := testutil.CallCatalog(t, ctx, session)
+		v1 = testutil.CallCatalog(t, defaultCtx, defaultSession)
 		if !strings.Contains(inline, `"role_fields":["name","preferences"`) ||
 			strings.Contains(inline, `"choices":`) || strings.Contains(v1, `"role_fields":`) {
 			t.Fatalf("expected inline and v1 catalogs, got %s and %s", inline, v1)
 		}
-		if !reflect.DeepEqual(decodeCatalogText(t, inline), decodeCatalogText(t, v1)) {
+		if !reflect.DeepEqual(testutil.DecodeCatalogText(t, inline), testutil.DecodeCatalogText(t, v1)) {
 			t.Fatalf("inline and v1 differ: %s and %s", inline, v1)
 		}
-		if got := callCatalog(t, ctx, session); got != inline {
+		if got := testutil.CallCatalog(t, ctx, session); got != inline {
 			t.Fatalf("repeated response = %s, want identical inline response %s", got, inline)
 		}
 	})
 
 	t.Run("absolute override without home", func(t *testing.T) {
-		ctx, session := startClient(t, command("", "--config", filepath.Join(project, "synod.toml")))
-		assertCatalogJSON(t, callCatalog(t, ctx, session), projectCatalog)
+		ctx, session := testutil.StartClient(t, command("", "--config", filepath.Join(project, "synod.toml")))
+		testutil.AssertCatalogJSON(t, testutil.CallCatalog(t, ctx, session), projectCatalog)
 	})
 
-	writeConfig(t, overridePath, projectConfig, 0o400)
+	testutil.WriteFile(t, overridePath, projectConfig, 0o400)
 	afterEdit := snapshotTree(t, root)
 	t.Run("snapshot through two calls", func(t *testing.T) {
 		before := snapshotTree(t, root)
-		ctx, session := startClient(t, command(home, "--config", "./prefs.toml"))
-		first := callCatalog(t, ctx, session)
-		assertCatalogJSON(t, first, projectCatalog)
+		ctx, session := testutil.StartClient(t, command(home, "--config", "./prefs.toml"))
+		first := testutil.CallCatalog(t, ctx, session)
+		testutil.AssertCatalogJSON(t, first, projectCatalog)
 		if !reflect.DeepEqual(before, snapshotTree(t, root)) {
 			t.Error("first catalog call created or modified files")
 		}
@@ -250,13 +252,13 @@ func TestSynodProcess(t *testing.T) {
 		if err := os.Chmod(overridePath, 0o600); err != nil {
 			t.Fatal(err)
 		}
-		writeConfig(t, overridePath, editedConfig, 0o600)
+		testutil.WriteFile(t, overridePath, editedConfig, 0o600)
 		if err := os.Chmod(overridePath, 0o400); err != nil {
 			t.Fatal(err)
 		}
 		afterEdit = snapshotTree(t, root)
 
-		if second := callCatalog(t, ctx, session); second != first {
+		if second := testutil.CallCatalog(t, ctx, session); second != first {
 			t.Errorf("live catalog changed after edit: first %s, second %s", first, second)
 		}
 	})
@@ -265,8 +267,8 @@ func TestSynodProcess(t *testing.T) {
 	}
 
 	t.Run("edit visible after restart", func(t *testing.T) {
-		ctx, session := startClient(t, command(home, "--config", "./prefs.toml"))
-		assertCatalogJSON(t, callCatalog(t, ctx, session), editedCatalog)
+		ctx, session := testutil.StartClient(t, command(home, "--config", "./prefs.toml"))
+		testutil.AssertCatalogJSON(t, testutil.CallCatalog(t, ctx, session), editedCatalog)
 	})
 	if !reflect.DeepEqual(afterEdit, snapshotTree(t, root)) {
 		t.Error("restart created or modified files")
@@ -274,18 +276,18 @@ func TestSynodProcess(t *testing.T) {
 
 	t.Run("explicit reload", func(t *testing.T) {
 		shared := filepath.Join(project, "shared.toml")
-		writeConfig(t, shared, projectConfig, 0o600)
-		firstCtx, first := startClient(t, command(home, "--config", "./shared.toml"))
-		secondCtx, second := startClient(t, command("", "--config", shared))
-		independentCtx, independent := startClient(t, command(home))
+		testutil.WriteFile(t, shared, projectConfig, 0o600)
+		firstCtx, first := testutil.StartClient(t, command(home, "--config", "./shared.toml"))
+		secondCtx, second := testutil.StartClient(t, command("", "--config", shared))
+		independentCtx, independent := testutil.StartClient(t, command(home))
 
-		assertCatalogJSON(t, callCatalog(t, firstCtx, first), projectCatalog)
-		assertCatalogJSON(t, callCatalog(t, secondCtx, second), projectCatalog)
-		assertCatalogJSON(t, callCatalog(t, independentCtx, independent), roadmapCatalog)
+		testutil.AssertCatalogJSON(t, testutil.CallCatalog(t, firstCtx, first), projectCatalog)
+		testutil.AssertCatalogJSON(t, testutil.CallCatalog(t, secondCtx, second), projectCatalog)
+		testutil.AssertCatalogJSON(t, testutil.CallCatalog(t, independentCtx, independent), testutil.ExpectedCatalog)
 
-		writeConfig(t, shared, editedConfig, 0o600)
-		assertCatalogJSON(t, callCatalog(t, firstCtx, first), projectCatalog)
-		assertCatalogJSON(t, callCatalog(t, secondCtx, second), projectCatalog)
+		testutil.WriteFile(t, shared, editedConfig, 0o600)
+		testutil.AssertCatalogJSON(t, testutil.CallCatalog(t, firstCtx, first), projectCatalog)
+		testutil.AssertCatalogJSON(t, testutil.CallCatalog(t, secondCtx, second), projectCatalog)
 		before := snapshotTree(t, root)
 		runReload(t, command(home, "reload", "--config", "shared.toml"))
 		after := snapshotTree(t, root)
@@ -308,60 +310,65 @@ func TestSynodProcess(t *testing.T) {
 		t.Run("concurrent calls see the refreshed catalog", func(t *testing.T) {
 			t.Run("first", func(t *testing.T) {
 				t.Parallel()
-				assertCatalogJSON(t, callCatalog(t, firstCtx, first), editedCatalog)
+				testutil.AssertCatalogJSON(t, testutil.CallCatalog(t, firstCtx, first), editedCatalog)
 			})
 			t.Run("second", func(t *testing.T) {
 				t.Parallel()
-				assertCatalogJSON(t, callCatalog(t, firstCtx, first), editedCatalog)
+				testutil.AssertCatalogJSON(t, testutil.CallCatalog(t, firstCtx, first), editedCatalog)
 			})
 			t.Run("other process", func(t *testing.T) {
 				t.Parallel()
-				assertCatalogJSON(t, callCatalog(t, secondCtx, second), editedCatalog)
+				testutil.AssertCatalogJSON(t, testutil.CallCatalog(t, secondCtx, second), editedCatalog)
 			})
 		})
-		assertCatalogJSON(t, callCatalog(t, independentCtx, independent), roadmapCatalog)
+		testutil.AssertCatalogJSON(t, testutil.CallCatalog(t, independentCtx, independent), testutil.ExpectedCatalog)
 
-		writeConfig(t, shared, "[updates]\ninterval = '0s'", 0o600)
+		testutil.WriteFile(t, shared, "[updates]\ninterval = '0s'", 0o600)
 		assertStartupFailure(t, command(home, "reload", "--config", "shared.toml"), "shared.toml", "updates.interval")
-		assertCatalogJSON(t, callCatalog(t, firstCtx, first), editedCatalog)
+		testutil.AssertCatalogJSON(t, testutil.CallCatalog(t, firstCtx, first), editedCatalog)
 
-		writeConfig(t, shared, "[roles.invalid]\npreferences = [{model=42}]", 0o600)
+		testutil.WriteFile(t, shared, "[roles.invalid]\npreferences = [{model=42}]", 0o600)
 		assertStartupFailure(t, command(home, "reload", "--config", "shared.toml"), "shared.toml", "model")
-		assertCatalogJSON(t, callCatalog(t, firstCtx, first), editedCatalog)
-		assertCatalogJSON(t, callCatalog(t, secondCtx, second), editedCatalog)
+		testutil.AssertCatalogJSON(t, testutil.CallCatalog(t, firstCtx, first), editedCatalog)
+		testutil.AssertCatalogJSON(t, testutil.CallCatalog(t, secondCtx, second), editedCatalog)
 
-		writeConfig(t, shared, projectConfig, 0o600)
+		testutil.WriteFile(t, shared, projectConfig, 0o600)
 		runReload(t, command("", "reload", "--config", shared))
-		writeConfig(t, shared, editedConfig, 0o600)
+		testutil.WriteFile(t, shared, editedConfig, 0o600)
 		assertReloadError(t, firstCtx, first)
 		assertReloadError(t, secondCtx, second)
 		runReload(t, command(home, "reload", "--config", "shared.toml"))
-		assertCatalogJSON(t, callCatalog(t, firstCtx, first), editedCatalog)
-		assertCatalogJSON(t, callCatalog(t, secondCtx, second), editedCatalog)
+		testutil.AssertCatalogJSON(t, testutil.CallCatalog(t, firstCtx, first), editedCatalog)
+		testutil.AssertCatalogJSON(t, testutil.CallCatalog(t, secondCtx, second), editedCatalog)
 
-		writeConfig(t, shared, projectConfig, 0o600)
-		laterCtx, later := startClient(t, command(home, "--config", "shared.toml"))
-		assertCatalogJSON(t, callCatalog(t, laterCtx, later), projectCatalog)
-		writeConfig(t, shared, editedConfig, 0o600)
-		assertCatalogJSON(t, callCatalog(t, laterCtx, later), projectCatalog)
+		testutil.WriteFile(t, shared, projectConfig, 0o600)
+		laterCtx, later := testutil.StartClient(t, command(home, "--config", "shared.toml"))
+		testutil.AssertCatalogJSON(t, testutil.CallCatalog(t, laterCtx, later), projectCatalog)
+		testutil.WriteFile(t, shared, editedConfig, 0o600)
+		testutil.AssertCatalogJSON(t, testutil.CallCatalog(t, laterCtx, later), projectCatalog)
 		runReload(t, command(home, "reload", "--config", "shared.toml"))
-		assertCatalogJSON(t, callCatalog(t, laterCtx, later), editedCatalog)
+		testutil.AssertCatalogJSON(t, testutil.CallCatalog(t, laterCtx, later), editedCatalog)
 
 		if err := os.Chmod(defaultPath, 0o600); err != nil {
 			t.Fatal(err)
 		}
-		writeConfig(t, defaultPath, projectConfig, 0o600)
-		assertCatalogJSON(t, callCatalog(t, independentCtx, independent), roadmapCatalog)
+		testutil.WriteFile(t, defaultPath, projectConfig, 0o600)
+		testutil.AssertCatalogJSON(t, testutil.CallCatalog(t, independentCtx, independent), testutil.ExpectedCatalog)
 		runReload(t, command(home, "reload"))
-		assertCatalogJSON(t, callCatalog(t, independentCtx, independent), projectCatalog)
-		assertCatalogJSON(t, callCatalog(t, firstCtx, first), editedCatalog)
+		testutil.AssertCatalogJSON(t, testutil.CallCatalog(t, independentCtx, independent), projectCatalog)
+		testutil.AssertCatalogJSON(t, testutil.CallCatalog(t, firstCtx, first), editedCatalog)
 	})
 
 	t.Run("unrelated file at marker path", func(t *testing.T) {
 		path := overridePath + reloadSuffix
-		writeConfig(t, path, strings.Repeat("x", len(reloadMarker{})), 0o600)
-		ctx, session := startClient(t, command(home, "--config", "./prefs.toml"))
-		assertCatalogJSON(t, callCatalog(t, ctx, session), editedCatalog)
+		runReload(t, command(home, "reload", "--config", "./prefs.toml"))
+		marker, err := os.ReadFile(path)
+		if err != nil {
+			t.Fatal(err)
+		}
+		testutil.WriteFile(t, path, strings.Repeat("x", len(marker)), 0o600)
+		ctx, session := testutil.StartClient(t, command(home, "--config", "./prefs.toml"))
+		testutil.AssertCatalogJSON(t, testutil.CallCatalog(t, ctx, session), editedCatalog)
 		assertStartupFailure(t, command(home, "reload", "--config", "./prefs.toml"), "prefs.toml"+reloadSuffix, "is not a Synod reload marker")
 		if err := os.Remove(path); err != nil {
 			t.Fatal(err)
@@ -370,7 +377,7 @@ func TestSynodProcess(t *testing.T) {
 			t.Skipf("cannot create symlink: %v", err)
 		}
 		assertStartupFailure(t, command(home, "reload", "--config", "./prefs.toml"), "prefs.toml"+reloadSuffix, "is not a Synod reload marker")
-		assertCatalogJSON(t, callCatalog(t, ctx, session), editedCatalog)
+		testutil.AssertCatalogJSON(t, testutil.CallCatalog(t, ctx, session), editedCatalog)
 		if link, err := os.Readlink(path); err != nil || link != overridePath {
 			t.Errorf("existing symlink changed: %q, %v", link, err)
 		}
@@ -402,59 +409,6 @@ func listCatalogTool(t *testing.T, ctx context.Context, session *mcp.ClientSessi
 		t.Fatalf("unexpected tool schemas: input %s, output %v", schema, tool.OutputSchema)
 	}
 	return tool
-}
-
-func startClient(t *testing.T, cmd *exec.Cmd) (context.Context, *mcp.ClientSession) {
-	t.Helper()
-	ctx, cancel := context.WithTimeout(t.Context(), 10*time.Second)
-	t.Cleanup(cancel)
-	var stderr bytes.Buffer
-	if cmd.Stderr == nil {
-		cmd.Stderr = &stderr
-	}
-	client := mcp.NewClient(&mcp.Implementation{Name: "synod-test", Version: "1"}, nil)
-	session, err := client.Connect(ctx, &mcp.CommandTransport{Command: cmd}, nil)
-	if err != nil {
-		t.Fatalf("connect to Synod: %v", err)
-	}
-	t.Cleanup(func() {
-		if err := session.Close(); err != nil {
-			t.Errorf("close Synod session: %v", err)
-		}
-		if stderr.Len() != 0 {
-			t.Errorf("unexpected stderr: %q", &stderr)
-		}
-	})
-	return ctx, session
-}
-
-func callCatalog(t *testing.T, ctx context.Context, session *mcp.ClientSession) string {
-	t.Helper()
-	result, err := session.CallTool(ctx, &mcp.CallToolParams{
-		Name:      "synod_roles",
-		Arguments: map[string]any{},
-	})
-	if err != nil {
-		t.Fatal(err)
-	}
-	if result.IsError || len(result.Content) != 1 || result.StructuredContent != nil {
-		t.Fatalf("want a single text item, got %+v", result)
-	}
-	item, ok := result.Content[0].(*mcp.TextContent)
-	if !ok {
-		t.Fatalf("want text content, got %T", result.Content[0])
-	}
-	return item.Text
-}
-
-func writeConfig(t *testing.T, path, content string, mode fs.FileMode) {
-	t.Helper()
-	if err := os.MkdirAll(filepath.Dir(path), 0o700); err != nil {
-		t.Fatal(err)
-	}
-	if err := os.WriteFile(path, []byte(content), mode); err != nil {
-		t.Fatal(err)
-	}
 }
 
 func snapshotTree(t *testing.T, root string) map[string]string {

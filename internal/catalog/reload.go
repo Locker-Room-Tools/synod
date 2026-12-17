@@ -1,4 +1,4 @@
-package main
+package catalog
 
 import (
 	"crypto/rand"
@@ -23,7 +23,8 @@ var errForeignMarker = errors.New("is not a Synod reload marker")
 // A unique nonce distinguishes requests for identical configuration bytes.
 type reloadMarker [digestOffset + sha256.Size]byte
 
-type catalogCache struct {
+// Cache keeps the encoded role catalog until a matching reload request arrives.
+type Cache struct {
 	mu      sync.Mutex
 	path    string
 	text    string
@@ -31,7 +32,19 @@ type catalogCache struct {
 	compact bool
 }
 
-func (cache *catalogCache) snapshot() (string, error) {
+// Open reads the initial catalog and the update interval for this process.
+func Open(path string, compact bool) (*Cache, time.Duration, error) {
+	// An existing marker predates this process. Always read the selected file on startup.
+	marker, _ := readReloadMarker(path + reloadSuffix)
+	text, interval, err := loadSnapshot(path, nil, compact)
+	if err != nil {
+		return nil, 0, err
+	}
+	return &Cache{path: path, text: text, marker: marker, compact: compact}, interval, nil
+}
+
+// Snapshot returns the current MCP payload, applying a pending reload if present.
+func (cache *Cache) Snapshot() (string, error) {
 	cache.mu.Lock()
 	defer cache.mu.Unlock()
 
@@ -98,7 +111,8 @@ func readReloadMarker(path string) (*reloadMarker, error) {
 	return marker, nil
 }
 
-func reload(path string) error {
+// Reload validates the current file and signals running servers to read it.
+func Reload(path string) error {
 	data, err := readConfig(path)
 	if err != nil {
 		return err

@@ -142,7 +142,7 @@ jobs:
         if: github.event_name == 'workflow_dispatch' && inputs.upgrade_from != ''
         env:
           SYNOD_TEST_UPGRADE_FROM: ${{ inputs.upgrade_from }}
-        run: go test -count=1 -v -run '^TestPublishedUpgrade$' .
+        run: go test -count=1 -v -run '^TestPublishedUpgrade$' ./internal/update
       - name: Check release branches and packaging rules
         if: runner.os == 'Linux'
         shell: bash
