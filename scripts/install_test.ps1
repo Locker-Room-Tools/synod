@@ -11,6 +11,10 @@ $config = Join-Path $root '.config/synod/synod.toml'
 [void][IO.Directory]::CreateDirectory((Split-Path $config))
 [IO.File]::WriteAllText($config, 'preserve')
 $hash = 'ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad'
+function Invoke-RestMethod([switch]$UseBasicParsing, [string]$Uri) {
+    if ($Uri -cne 'https://raw.githubusercontent.com/Locker-Room-Tools/synod/main/plugins/synod/install.ps1') { throw "Unexpected URL $Uri" }
+    return [IO.File]::ReadAllText($package)
+}
 function Invoke-WebRequest($Uri, $TimeoutSec, [switch]$UseBasicParsing) {
     $base = 'https://github.com/Locker-Room-Tools/synod/releases/latest/download/'
     if ($Uri -eq ($base + 'checksums.txt')) {
@@ -72,6 +76,17 @@ try {
     Assert-Refusal 'already exists'
     if ([IO.File]::ReadAllText($target) -ne 'existing') { throw 'Overwrote unrelated file' }
     [IO.File]::Delete($target)
+
+    Push-Location $root
+    try {
+        & ([scriptblock]::Create((irm -UseBasicParsing 'https://raw.githubusercontent.com/Locker-Room-Tools/synod/main/plugins/synod/install.ps1')))
+    } finally {
+        Pop-Location
+    }
+    if ([IO.File]::ReadAllText($target) -ne 'abc') { throw 'Incorrect standalone installation' }
+    [IO.File]::Delete($target)
+    [IO.File]::Delete((Join-Path $bin ".synod-installed-$hash"))
+
     & {
         . $package
         if ((Get-SynodAsset 'X64') -ne 'synod-windows-amd64.exe') { throw 'Incorrect x64 asset' }
