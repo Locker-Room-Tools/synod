@@ -42,6 +42,16 @@ preferences = [
 ]
 ```
 
+If the user prefers a different model for simple changes, ask what counts as simple. For example, adding a case to an existing test table might qualify. Changing the behavior under test goes to `implementation`. The user could add this role to the example above.
+
+```toml
+[roles.implementation-simple]
+description = "Use only for a local change with an existing pattern and a clear check. When unsure, choose implementation."
+preferences = [{ model = "team/fast" }]
+```
+
+The lead chooses the role before trying its preferences. Synod treats `-simple` as part of the name. If the user wants `team/solver` as a fallback here, list it second in this role.
+
 Show the destination and the proposed TOML or a focused diff. Explain the effective order after filtering out providers with `enabled = false`. Flag any role left without a candidate. Wait for approval before writing.
 
 ### 4. Save and verify
