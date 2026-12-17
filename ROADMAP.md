@@ -1,29 +1,28 @@
 # Synod roadmap
 
-Synod lets a lead agent read a user's ordered model preferences in one local MCP call. The latest published version is [v0.0.2](https://github.com/Locker-Room-Tools/synod/releases/tag/v0.0.2). See the [README](README.md) for setup.
+Synod gives a lead agent an ordered list of model preferences in one local MCP call. The lead decides whether to delegate. See the [setup guide](docs/setup.md) and [latest stable release](https://github.com/Locker-Room-Tools/synod/releases/latest).
 
-## Current status
+## Shipped in v0.1.0
 
-| Area | Available in v0.0.2 |
-| --- | --- |
-| [Role catalog](README.md#example) | Custom roles, provider exclusions, ordered fallbacks, `config path` and explicit reloads |
-| [Compact responses](README.md#compact-responses) | Optional `--compact` with a self-contained response per snapshot. Default clients keep JSON objects. |
-| [Agent integrations](plugins/synod/README.md) | Local Codex and Claude Code plugins share a delegation skill and stdio server. Direct MCP registration is also supported. |
-| [Distribution](docs/installation.md) | Six binaries, verified installation, explicit updates, cleanup and automatic retention of one rollback copy |
-| [Release pipeline](docs/releasing.md) | Protected `dev` and `main`, CI on three operating systems, security checks and manual publication from `main` with an explicit version |
+- [Catalog](README.md#example) with user-defined roles, provider exclusions, ordered fallbacks, explicit reloads and optional [compact responses](README.md#compact-responses).
+- [Codex and Claude Code plugins](docs/plugins.md) that bootstrap a shared executable. [Standalone clients](docs/agents.md) can register Synod directly and use the same optional skill.
+- [Verified installation](docs/installation.md) for six platform and architecture combinations, manual or opt-in background updates, and cleanup that keeps a rollback copy.
+- [Manual publication](docs/releasing.md) from the tip of `main`. The [v0.1.0 release run](https://github.com/Locker-Room-Tools/synod/actions/runs/49912010021) built and verified the published artifacts.
+
+## v0.1.1 scope
+
+- Document and test one-line installation through curl and PowerShell.
+- Separate catalog, update and integration test packages while keeping the CLI and MCP contract stable.
+- Require CodeQL on pull requests into both `dev` and `main`.
 
 ## Next checks
 
-- [x] Verify the [manual release workflow](https://github.com/Locker-Room-Tools/synod/actions/runs/49796847837), the published checksums and the required checks on both protected branches.
-- [x] Verify a clean install, an upgrade from v0.0.1 to v0.0.2 and cleanup on macOS arm64 with the same configuration.
-- [x] Exercise the [published upgrade cycle](https://github.com/Locker-Room-Tools/synod/actions/runs/49826967904) on Linux and Windows, with a separate local macOS run. The original TOML survived installation, update and cleanup. The upgraded server returned roles with an unreachable HTTPS proxy.
-- [ ] Try a real delegation in Claude Code with an unavailable first choice. Plugin installation and catalog retrieval have been checked separately.
+- [ ] Verify an upgrade from v0.1.0 to v0.1.1 on Linux, Windows and macOS after publication. Check the original TOML, rollback copy and offline role lookup.
+- [ ] Try an authorized delegation in Claude Code with an unavailable first choice. Record the selected fallback and whether the client applied its effort.
 
 ## Other agent clients
 
-Follow [OpenCode integration](https://github.com/Locker-Room-Tools/synod/issues/16) for the connection guide, verification and optional delegation skill. Record which model and effort settings the client can actually apply before deciding whether it needs a plugin.
-
-Keep client setup separate from the catalog format. The lead remains responsible for authorization and execution.
+[OpenCode 2.3.0](https://github.com/Locker-Room-Tools/synod/issues/16) called `synod_roles` with and without the optional skill. A local provider fixture requested the call and received the ordered preferences. No worker ran. The [OpenCode guide](docs/agents.md#opencode) covers model variants and restrictions on overriding a subagent's model.
 
 ## V1 milestones
 

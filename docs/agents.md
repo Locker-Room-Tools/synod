@@ -32,6 +32,10 @@ Open a fresh session in another directory and run `opencode mcp list`. On OpenCo
 
 With the [sample catalog](../synod.example.toml), compare the response with [the expected review choices](#verify-the-setup). A connection alone does not confirm a role lookup.
 
+OpenCode 2.3.0 exposes Synod through Code Mode. The lead can run `return await tools.synod.synod_roles({})` inside `execute`. Inspecting preferences does not authorize delegation.
+
+For an authorized delegation, OpenCode's `subagent` tool allows a model override only when the user explicitly requests a particular model or variant. A catalog entry alone does not grant that permission. When requested, use `provider/model` or `provider/model#variant` for a [supported variant](https://opencode.ai/docs/models/#variants). For example, use `#high` only if that model offers it. Leave the suffix off when effort is absent. Report an unavailable model or unsupported effort instead of guessing a substitute.
+
 To disconnect, open the file printed by `mcp add` (normally `~/.config/opencode/opencode.json`). In OpenCode 2.3.0, delete only the `synod` entry under `mcp.servers`. Restart OpenCode and check that Synod is gone. Keep the executable and TOML.
 
 ### Kimi Code
