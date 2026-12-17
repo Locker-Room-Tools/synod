@@ -1,4 +1,4 @@
-package main
+package update
 
 import (
 	"fmt"
@@ -8,6 +8,8 @@ import (
 	"runtime"
 	"strings"
 	"testing"
+
+	"github.com/Locker-Room-Tools/synod/internal/testutil"
 )
 
 // Only manual CI runs opt into downloading and executing published releases.
@@ -16,12 +18,12 @@ func TestPublishedUpgrade(t *testing.T) {
 	if from == "" {
 		t.Skip("set SYNOD_TEST_UPGRADE_FROM to an older public release")
 	}
-	if !stableVersion.MatchString(from) {
+	if !IsStable(from) {
 		t.Fatal("expected a stable vMAJOR.MINOR.PATCH tag")
 	}
 	home := filepath.Join(t.TempDir(), "isolated home")
 	config := filepath.Join(home, ".config", "synod", "synod.toml")
-	writeConfig(t, config, readmeConfig, 0o600)
+	testutil.WriteFile(t, config, testutil.ReadmeConfig, 0o600)
 	bin := filepath.Join(home, ".local", "bin", "synod"+executableSuffix())
 	env := append(os.Environ(), "HOME="+home, "USERPROFILE="+home)
 	command := func(program string, args ...string) *exec.Cmd {
@@ -35,7 +37,7 @@ func TestPublishedUpgrade(t *testing.T) {
 		if err != nil {
 			t.Fatalf("%s: %v\n%s", cmd, err, output)
 		}
-		assertFile(t, config, readmeConfig)
+		testutil.AssertFile(t, config, testutil.ReadmeConfig)
 		t.Log(strings.TrimSpace(string(output)))
 		return strings.TrimSpace(string(output))
 	}
@@ -45,7 +47,7 @@ func TestPublishedUpgrade(t *testing.T) {
 	if runtime.GOOS == "windows" {
 		script = "install.ps1"
 	}
-	source, err := os.ReadFile(filepath.Join("plugins", "synod", script))
+	source, err := os.ReadFile(filepath.Join("..", "..", "plugins", "synod", script))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -54,7 +56,7 @@ func TestPublishedUpgrade(t *testing.T) {
 		t.Fatal("installer must contain one latest release URL")
 	}
 	path := filepath.Join(home, script)
-	writeConfig(t, path, strings.Replace(string(source), latest, "/releases/download/"+from, 1), 0o600)
+	testutil.WriteFile(t, path, strings.Replace(string(source), latest, "/releases/download/"+from, 1), 0o600)
 	if runtime.GOOS == "windows" {
 		run(command("pwsh", "-NoProfile", "-File", path))
 	} else {
@@ -69,7 +71,7 @@ func TestPublishedUpgrade(t *testing.T) {
 	}
 	run(command(bin, "update"))
 	to := run(command(bin, "version"))
-	if !stableVersion.MatchString(to) || !newerVersion(to, from) {
+	if !IsStable(to) || !newerVersion(to, from) {
 		t.Fatalf("expected upgrade from %s, got %s", from, to)
 	}
 	backup := filepath.Join(filepath.Dir(bin), backupDirectory, fmt.Sprintf("synod-%s-%s%s", from, digest, executableSuffix()))
@@ -82,14 +84,14 @@ func TestPublishedUpgrade(t *testing.T) {
 			t.Fatalf("expected cleanup of %s, got %v", name, err)
 		}
 	}
-	// startClient closes the session during cleanup, after t.Context is canceled.
+	// testutil.StartClient closes the session during cleanup, after t.Context is canceled.
 	cmd := exec.Command(bin)
 	cmd.Env = append(env, "HTTPS_PROXY=http://127.0.0.1:1", "HTTP_PROXY=http://127.0.0.1:1", "NO_PROXY=", "no_proxy=")
-	ctx, session := startClient(t, cmd)
+	ctx, session := testutil.StartClient(t, cmd)
 	if got := session.InitializeResult().ServerInfo.Version; got != to {
 		t.Fatalf("MCP server version %q, want %q", got, to)
 	}
-	assertCatalogJSON(t, callCatalog(t, ctx, session), roadmapCatalog)
-	assertFile(t, config, readmeConfig)
+	testutil.AssertCatalogJSON(t, testutil.CallCatalog(t, ctx, session), testutil.ExpectedCatalog)
+	testutil.AssertFile(t, config, testutil.ReadmeConfig)
 	t.Log("verified catalog with GitHub unavailable")
 }

@@ -1,4 +1,4 @@
-package main
+package update
 
 import (
 	"crypto/sha256"
@@ -12,6 +12,8 @@ import (
 	"strings"
 	"testing"
 	"testing/iotest"
+
+	"github.com/Locker-Room-Tools/synod/internal/testutil"
 )
 
 const oldExecutable = "installed Synod release"
@@ -39,12 +41,12 @@ func TestUpdateReleaseFixture(t *testing.T) {
 			suffix := executableSuffix()
 			active := filepath.Join(dir, "synod"+suffix)
 			config := filepath.Join(dir, "synod.toml")
-			writeConfig(t, active, oldExecutable, 0o755)
-			writeConfig(t, config, readmeConfig, 0o600)
+			testutil.WriteFile(t, active, oldExecutable, 0o755)
+			testutil.WriteFile(t, config, testutil.ReadmeConfig, 0o600)
 			source := localRelease(t, tt.tag, tt.change)
 			oldReceipt := installReceipt(active, fmt.Sprintf("%x", sha256.Sum256([]byte(oldExecutable))))
 			if tt.name == "newer" {
-				writeConfig(t, oldReceipt, "", 0o600)
+				testutil.WriteFile(t, oldReceipt, "", 0o600)
 			}
 
 			next, err := updateInstallation(t.Context(), active, fileInfo(t, active), "v1.9.0", fixtureAsset, suffix, source)
@@ -55,23 +57,23 @@ func TestUpdateReleaseFixture(t *testing.T) {
 			} else if err != nil {
 				t.Fatal(err)
 			}
-			assertFile(t, config, readmeConfig)
+			testutil.AssertFile(t, config, testutil.ReadmeConfig)
 			if tt.name == "newer" {
 				if next != tt.tag {
 					t.Errorf("installed version = %q, want %s", next, tt.tag)
 				}
-				assertFile(t, active, newExecutable)
+				testutil.AssertFile(t, active, newExecutable)
 				if _, err := os.Lstat(oldReceipt); !os.IsNotExist(err) {
 					t.Fatal("obsolete receipt survived activation")
 				}
-				assertFile(t, installReceipt(active, testRelease("").digest), "")
+				testutil.AssertFile(t, installReceipt(active, testRelease("").digest), "")
 				digest := sha256.Sum256([]byte(oldExecutable))
-				assertFile(t, filepath.Join(dir, backupDirectory, fmt.Sprintf("synod-v1.9.0-%x%s", digest, suffix)), oldExecutable)
+				testutil.AssertFile(t, filepath.Join(dir, backupDirectory, fmt.Sprintf("synod-v1.9.0-%x%s", digest, suffix)), oldExecutable)
 			} else {
 				if tt.errorPart == "" && next != "v1.9.0" {
 					t.Errorf("installed version = %q, want v1.9.0", next)
 				}
-				assertFile(t, active, oldExecutable)
+				testutil.AssertFile(t, active, oldExecutable)
 				entries, err := os.ReadDir(dir)
 				if err != nil || len(entries) != 2 {
 					t.Errorf("unexpected files after update: %v, %v", entries, err)
@@ -151,12 +153,12 @@ func TestActivationFailureKeepsExecutable(t *testing.T) {
 		t.Run(mode.name, func(t *testing.T) {
 			dir := t.TempDir()
 			active := filepath.Join(dir, "synod")
-			writeConfig(t, active, oldExecutable, 0o755)
+			testutil.WriteFile(t, active, oldExecutable, 0o755)
 			err := activateUpdate(active, testRelease(filepath.Join(dir, "missing")), "v1.9.0", "", mode.windows)
 			if err == nil || !strings.Contains(err.Error(), "activate update") {
 				t.Fatalf("expected activation error, got %v", err)
 			}
-			assertFile(t, active, oldExecutable)
+			testutil.AssertFile(t, active, oldExecutable)
 			if _, err := os.Lstat(installReceipt(active, testRelease("").digest)); !os.IsNotExist(err) {
 				t.Fatal("failed activation left a receipt")
 			}
@@ -172,21 +174,21 @@ func TestCleanupOnlyManagedInactiveVersions(t *testing.T) {
 	dir := t.TempDir()
 	active := filepath.Join(dir, "synod")
 	staged := filepath.Join(dir, "staged")
-	writeConfig(t, active, oldExecutable, 0o755)
-	writeConfig(t, staged, newExecutable, 0o755)
+	testutil.WriteFile(t, active, oldExecutable, 0o755)
+	testutil.WriteFile(t, staged, newExecutable, 0o755)
 	if err := activateUpdate(active, testRelease(staged), "v1.9.0", "", false); err != nil {
 		t.Fatal(err)
 	}
 	backups := filepath.Join(dir, backupDirectory)
 	unrelated := filepath.Join(backups, "notes.txt")
-	writeConfig(t, unrelated, "notes", 0o600)
+	testutil.WriteFile(t, unrelated, "notes", 0o600)
 	digest := sha256.Sum256([]byte(newExecutable))
 	impostor := filepath.Join(backups, fmt.Sprintf("synod-v8.7.6-%x", digest))
-	writeConfig(t, impostor, "unrelated file", 0o600)
+	testutil.WriteFile(t, impostor, "unrelated file", 0o600)
 	unmanaged := filepath.Join(backups, fmt.Sprintf("synod-v5.4.3-%x", digest))
-	writeConfig(t, unmanaged, newExecutable, 0o600)
+	testutil.WriteFile(t, unmanaged, newExecutable, 0o600)
 	nested := filepath.Join(backups, "nested", "keep.txt")
-	writeConfig(t, nested, "nested", 0o600)
+	testutil.WriteFile(t, nested, "nested", 0o600)
 	link := filepath.Join(backups, fmt.Sprintf("synod-v3.2.1-%x", digest))
 	linkErr := os.Symlink(active, link)
 	hardlink := filepath.Join(backups, fmt.Sprintf("synod-v3.2.0-%x", digest))
@@ -198,11 +200,11 @@ func TestCleanupOnlyManagedInactiveVersions(t *testing.T) {
 			t.Fatalf("cleanup removed %d, want %d, error %v", removed, want, err)
 		}
 	}
-	assertFile(t, active, newExecutable)
-	assertFile(t, unrelated, "notes")
-	assertFile(t, impostor, "unrelated file")
-	assertFile(t, unmanaged, newExecutable)
-	assertFile(t, nested, "nested")
+	testutil.AssertFile(t, active, newExecutable)
+	testutil.AssertFile(t, unrelated, "notes")
+	testutil.AssertFile(t, impostor, "unrelated file")
+	testutil.AssertFile(t, unmanaged, newExecutable)
+	testutil.AssertFile(t, nested, "nested")
 	if linkErr == nil {
 		if target, err := os.Readlink(link); err != nil || target != active {
 			t.Errorf("symlink changed: %q, %v", target, err)
@@ -218,7 +220,7 @@ func TestCleanupOnlyManagedInactiveVersions(t *testing.T) {
 func TestTaggedVersionUsesManagedPath(t *testing.T) {
 	home := t.TempDir()
 	binary := filepath.Join(home, "synod"+executableSuffix())
-	build := exec.CommandContext(t.Context(), "go", "build", "-ldflags", "-X main.version=v1.9.0", "-o", binary, ".")
+	build := exec.CommandContext(t.Context(), "go", "build", "-ldflags", "-X main.version=v1.9.0", "-o", binary, "../..")
 	if output, err := build.CombinedOutput(); err != nil {
 		t.Fatalf("build tagged Synod: %v\n%s", err, output)
 	}
@@ -246,13 +248,13 @@ func TestTaggedVersionUsesManagedPath(t *testing.T) {
 		t.Fatalf("managed cleanup exit = %v, output = %q", err, output)
 	}
 	config := filepath.Join(home, "prefs.toml")
-	writeConfig(t, config, readmeConfig, 0o600)
+	testutil.WriteFile(t, config, testutil.ReadmeConfig, 0o600)
 	dir := filepath.Dir(managed)
 	backup := func(tag string) string {
 		t.Helper()
 		name := fmt.Sprintf("synod-%s-%x%s", tag, sha256.Sum256([]byte(tag)), executableSuffix())
 		path := filepath.Join(dir, backupDirectory, name)
-		writeConfig(t, path, tag, 0o600)
+		testutil.WriteFile(t, path, tag, 0o600)
 		if err := createBackupMarker(path); err != nil {
 			t.Fatal(err)
 		}
@@ -261,16 +263,16 @@ func TestTaggedVersionUsesManagedPath(t *testing.T) {
 	old := backup("v1.8.9")
 	previous := backup("v1.8.10")
 	corrupt := backup("v1.8.11")
-	writeConfig(t, corrupt, "changed", 0o600)
+	testutil.WriteFile(t, corrupt, "changed", 0o600)
 	future := backup("v1.10.0")
 
 	serveOnce := func(t *testing.T) {
-		ctx, session := startClient(t, command(managed, "--config", config))
+		ctx, session := testutil.StartClient(t, command(managed, "--config", config))
 		info := session.InitializeResult()
 		if info == nil || info.ServerInfo == nil || info.ServerInfo.Version != "v1.9.0" {
 			t.Fatalf("unexpected MCP initialization: %+v", info)
 		}
-		assertCatalogJSON(t, callCatalog(t, ctx, session), roadmapCatalog)
+		testutil.AssertCatalogJSON(t, testutil.CallCatalog(t, ctx, session), testutil.ExpectedCatalog)
 	}
 	unlock, err := lockInstallation(dir)
 	if err != nil {
@@ -278,18 +280,18 @@ func TestTaggedVersionUsesManagedPath(t *testing.T) {
 	}
 	t.Run("busy installation still serves roles", serveOnce)
 	unlock()
-	assertFile(t, old, "v1.8.9")
+	testutil.AssertFile(t, old, "v1.8.9")
 	t.Run("next startup prunes older verified versions", serveOnce)
 	for _, path := range []string{old, old + backupMarkerSuffix} {
 		if _, err := os.Lstat(path); !os.IsNotExist(err) {
 			t.Errorf("expected %q to be removed, got %v", path, err)
 		}
 	}
-	assertFile(t, previous, "v1.8.10")
-	assertFile(t, previous+backupMarkerSuffix, backupMarkerContents(previous))
-	assertFile(t, corrupt, "changed")
-	assertFile(t, future, "v1.10.0")
-	assertFile(t, config, readmeConfig)
+	testutil.AssertFile(t, previous, "v1.8.10")
+	testutil.AssertFile(t, previous+backupMarkerSuffix, backupMarkerContents(previous))
+	testutil.AssertFile(t, corrupt, "changed")
+	testutil.AssertFile(t, future, "v1.10.0")
+	testutil.AssertFile(t, config, testutil.ReadmeConfig)
 	t.Run("background updates", func(t *testing.T) { testManagedStartup(t, home, managed) })
 }
 
@@ -302,27 +304,19 @@ func fileInfo(t *testing.T, path string) os.FileInfo {
 	return info
 }
 
-func assertFile(t *testing.T, path, want string) {
-	t.Helper()
-	got, err := os.ReadFile(path)
-	if err != nil || string(got) != want {
-		t.Errorf("%s contents = %q, want %q, error %v", path, got, want, err)
-	}
-}
-
 func TestExistingBackupMarkerPreservesActiveFile(t *testing.T) {
 	dir := t.TempDir()
 	active := filepath.Join(dir, "synod")
 	staged := filepath.Join(dir, "staged")
-	writeConfig(t, active, oldExecutable, 0o755)
-	writeConfig(t, staged, newExecutable, 0o755)
+	testutil.WriteFile(t, active, oldExecutable, 0o755)
+	testutil.WriteFile(t, staged, newExecutable, 0o755)
 	digest := sha256.Sum256([]byte(oldExecutable))
 	marker := filepath.Join(dir, backupDirectory, fmt.Sprintf("synod-v1.9.0-%x%s", digest, backupMarkerSuffix))
-	writeConfig(t, marker, "user file", 0o600)
+	testutil.WriteFile(t, marker, "user file", 0o600)
 	if err := activateUpdate(active, testRelease(staged), "v1.9.0", "", true); err == nil {
 		t.Fatal("expected a backup marker collision")
 	}
-	assertFile(t, active, oldExecutable)
-	assertFile(t, marker, "user file")
-	assertFile(t, staged, newExecutable)
+	testutil.AssertFile(t, active, oldExecutable)
+	testutil.AssertFile(t, marker, "user file")
+	testutil.AssertFile(t, staged, newExecutable)
 }

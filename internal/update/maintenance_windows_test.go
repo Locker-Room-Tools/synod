@@ -1,4 +1,4 @@
-package main
+package update
 
 import (
 	"fmt"
@@ -7,18 +7,20 @@ import (
 	"strings"
 	"syscall"
 	"testing"
+
+	"github.com/Locker-Room-Tools/synod/internal/testutil"
 )
 
 func TestLockedExecutableCanBeUpdatedAfterRelease(t *testing.T) {
 	dir := t.TempDir()
 	active := filepath.Join(dir, "synod.exe")
-	writeConfig(t, active, oldExecutable, 0o755)
+	testutil.WriteFile(t, active, oldExecutable, 0o755)
 	digest, err := fileChecksum(active)
 	if err != nil {
 		t.Fatal(err)
 	}
 	receipt := installReceipt(active, digest)
-	writeConfig(t, receipt, "", 0o600)
+	testutil.WriteFile(t, receipt, "", 0o600)
 	source := localRelease(t, "v1.10.0", "")
 	update := func(t *testing.T) (string, error) {
 		t.Helper()
@@ -40,8 +42,8 @@ func TestLockedExecutableCanBeUpdatedAfterRelease(t *testing.T) {
 		if _, err := update(t); err == nil || !strings.Contains(err.Error(), "save previous executable (close running Synod clients and retry if locked)") {
 			t.Fatalf("expected a locked executable failure with retry guidance, got %v", err)
 		}
-		assertFile(t, active, oldExecutable)
-		assertFile(t, receipt, "")
+		testutil.AssertFile(t, active, oldExecutable)
+		testutil.AssertFile(t, receipt, "")
 		if entries, err := os.ReadDir(backupDir); err != nil || len(entries) != 0 {
 			t.Fatalf("failed activation reserved backup entries: %v, %v", entries, err)
 		}
@@ -52,9 +54,9 @@ func TestLockedExecutableCanBeUpdatedAfterRelease(t *testing.T) {
 	if tag, err := update(t); err != nil || tag != "v1.10.0" {
 		t.Fatalf("update after releasing the handle = %q, %v", tag, err)
 	}
-	assertFile(t, active, newExecutable)
-	assertFile(t, installReceipt(active, testRelease("").digest), "")
+	testutil.AssertFile(t, active, newExecutable)
+	testutil.AssertFile(t, installReceipt(active, testRelease("").digest), "")
 	backup := filepath.Join(backupDir, fmt.Sprintf("synod-v1.9.0-%s.exe", digest))
-	assertFile(t, backup, oldExecutable)
-	assertFile(t, backup+backupMarkerSuffix, backupMarkerContents(backup))
+	testutil.AssertFile(t, backup, oldExecutable)
+	testutil.AssertFile(t, backup+backupMarkerSuffix, backupMarkerContents(backup))
 }

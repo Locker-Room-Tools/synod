@@ -1,50 +1,44 @@
-package main
+package catalog
 
 import (
 	"encoding/json"
 	"os"
-	"reflect"
 	"slices"
 	"strings"
 	"testing"
+	"time"
+
+	"github.com/Locker-Room-Tools/synod/internal/testutil"
 )
 
-const readmeConfig = `
-[providers.secondary]
-enabled = false
-
-[roles.backend-review]
-description = "Review backend changes for regressions and broken contracts."
-preferences = [
-    { model = "secondary/reviewer", effort = "high" },
-    { model = "primary/reasoner", effort = "xhigh" },
-    { model = "local/reviewer" },
-]
-
-[roles.implementation]
-preferences = [
-    { model = "primary/reasoner", effort = "medium" },
-]
-`
-
-const roadmapCatalog = `{
-  "roles": [
-    {
-      "name": "backend-review",
-      "description": "Review backend changes for regressions and broken contracts.",
-      "preferences": [
-        { "model": "primary/reasoner", "effort": "xhigh" },
-        { "model": "local/reviewer" }
-      ]
-    },
-    {
-      "name": "implementation",
-      "preferences": [
-        { "model": "primary/reasoner", "effort": "medium" }
-      ]
-    }
-  ]
-}`
+func TestUpdateSettings(t *testing.T) {
+	for _, tt := range []struct {
+		config string
+		want   time.Duration
+	}{
+		{"", 0},
+		{"[updates]\ninterval = '1h'", 0},
+		{"[updates]\nenabled = false", 0},
+		{"[updates]\nenabled = true", 24 * time.Hour},
+		{"[updates]\nenabled = true\ninterval = '1h30m'", 90 * time.Minute},
+	} {
+		c, err := parseCatalog([]byte(tt.config))
+		if err != nil || c.updateInterval != tt.want {
+			t.Fatalf("%q: interval %s, error %v", tt.config, c.updateInterval, err)
+		}
+		for _, compact := range []bool{false, true} {
+			data, err := encodeCatalog(c, compact)
+			if err != nil || string(data) != `{"roles":[]}` {
+				t.Fatalf("unexpected payload %s: %v", data, err)
+			}
+		}
+	}
+	for _, cfg := range []string{"updates = true", "updates.auto = true", "updates.enabled = 1", "updates.interval = 42", "updates.interval = 'bad'", "updates.interval = '0s'", "updates.interval = '-1h'"} {
+		if _, err := parseCatalog([]byte(cfg)); err == nil || !strings.Contains(err.Error(), "updates") {
+			t.Errorf("expected updates error for %q, got %v", cfg, err)
+		}
+	}
+}
 
 func TestInvalidCatalog(t *testing.T) {
 	tests := []struct {
@@ -148,11 +142,11 @@ model = "local/b"
 }
 
 func TestReadmeCatalog(t *testing.T) {
-	assertCatalogJSON(t, catalogJSON(t, readmeConfig), roadmapCatalog)
+	testutil.AssertCatalogJSON(t, catalogJSON(t, testutil.ReadmeConfig), testutil.ExpectedCatalog)
 }
 
 func TestExampleConfiguration(t *testing.T) {
-	data, err := os.ReadFile("synod.example.toml")
+	data, err := os.ReadFile("../../synod.example.toml")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -193,30 +187,4 @@ func catalogJSON(t *testing.T, data string) string {
 		t.Fatal(err)
 	}
 	return string(encoded)
-}
-
-func assertCatalogJSON(t *testing.T, got, want string) {
-	t.Helper()
-	byName := func(text string) map[string]map[string]any {
-		var payload struct {
-			Roles []map[string]any `json:"roles"`
-		}
-		decoder := json.NewDecoder(strings.NewReader(text))
-		decoder.DisallowUnknownFields()
-		if err := decoder.Decode(&payload); err != nil || !json.Valid([]byte(text)) || payload.Roles == nil {
-			t.Fatalf("invalid catalog JSON %q: %v", text, err)
-		}
-		roles := make(map[string]map[string]any, len(payload.Roles))
-		for _, entry := range payload.Roles {
-			name, ok := entry["name"].(string)
-			if !ok || roles[name] != nil {
-				t.Fatalf("invalid or duplicate role name in %s", text)
-			}
-			roles[name] = entry
-		}
-		return roles
-	}
-	if !reflect.DeepEqual(byName(got), byName(want)) {
-		t.Errorf("catalog = %s, want %s", got, want)
-	}
 }
