@@ -15,7 +15,7 @@ If the launcher reports `Unverified Synod`, close clients using it and identify 
 
 ## Install from the stable marketplace
 
-Pin the Synod repository to `main` when adding the marketplace. The repository's default branch is `dev`. Run the commands for your client.
+Pin the marketplace to `main`, the default branch, to follow stable plugin updates. Run the commands for your client.
 
 | Client | Add marketplace | Install |
 | --- | --- | --- |
