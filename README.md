@@ -1,18 +1,18 @@
-<h1 align="center">
+<p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="assets/brand/synod-lockup-dark.svg">
-    <img src="assets/brand/synod-lockup.svg" width="288" alt="Synod">
+    <img src="assets/brand/synod-lockup.svg" width="242" alt="Synod">
   </picture>
-</h1>
+</p>
 
 <p align="center">
   One list of model preferences for your coding agents.
 </p>
 
 <p align="center">
-  <a href="https://github.com/Locker-Room-Tools/synod/releases/latest"><img alt="Latest release" src="https://img.shields.io/github/v/release/Locker-Room-Tools/synod?color=16796d"></a>
+  <a href="https://github.com/Locker-Room-Tools/synod/releases/latest"><img alt="Latest release" src="https://img.shields.io/github/v/release/Locker-Room-Tools/synod?color=ad0044"></a>
   <a href="https://github.com/Locker-Room-Tools/synod/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/Locker-Room-Tools/synod/actions/workflows/ci.yml/badge.svg"></a>
-  <a href="LICENSE"><img alt="MIT license" src="https://img.shields.io/badge/license-MIT-4266a6"></a>
+  <a href="LICENSE"><img alt="Code licensed under MIT" src="https://img.shields.io/badge/code-MIT-535363"></a>
 </p>
 
 Synod is a local MCP server. Define roles such as implementation and review in TOML, then rank the models and reasoning efforts you prefer for each. Codex and Claude Code can read the same catalog in one call. Your lead agent decides when to delegate and which available model to launch.
@@ -20,6 +20,8 @@ Synod is a local MCP server. Define roles such as implementation and review in T
 [Website](https://synod.lockertools.org/) · [Documentation](https://synod.lockertools.org/docs/) · [Quick start](#quick-start) · [Example](#example) · [Agent instructions](docs/agents.md) · [Commands](#commands) · [Contributing](CONTRIBUTING.md) · [Security](SECURITY.md)
 
 ## Quick start
+
+<img align="right" width="48" height="48" alt="" src="assets/brand/synod-mascot.svg">
 
 For Codex or Claude Code, the [plugin](docs/plugins.md) bundles the delegation skill and starts Synod on demand. For a direct MCP connection, install the standalone binary with one command.
 
@@ -89,6 +91,8 @@ For a separate configuration, use `codex mcp add synod -- "$PWD/synod" --config 
 Ask the lead to call `synod_roles` with `{}` and check the returned roles. If startup fails, run the configured command directly. A valid server waits for MCP input. A configuration error goes to stderr and stops startup. See the [installation guide](docs/installation.md) for updates and backup cleanup.
 
 ## Commands
+
+Run `synod --help` in a color terminal at least 80 columns wide for a command guide and an example. Set `NO_COLOR=1` for plain help. Redirected output stays plain.
 
 | Command | Result |
 | --- | --- |
@@ -171,7 +175,9 @@ To restore the default format, remove `--compact` and restart the server. No TOM
 
 ## Project
 
-[Roadmap](ROADMAP.md) · [Release guide](docs/releasing.md) · [MIT license](LICENSE)
+[Roadmap](ROADMAP.md) · [Release guide](docs/releasing.md)
 
 - [Why the lead controls execution](docs/adr/0001-lead-controls-execution.md)
 - [Why users define the roles](docs/adr/0002-user-defined-roles.md)
+
+Synod code is licensed under [MIT](LICENSE). All rights reserved for the [Synod artwork](ASSETS.md).
