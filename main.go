@@ -50,6 +50,10 @@ func main() {
 	}
 	flags := flag.NewFlagSet(name, flag.ContinueOnError)
 	flags.Usage = func() {
+		if name == "synod" && interactiveHelp(args) {
+			printHelp(flags)
+			return
+		}
 		usage := " [--config <path>]"
 		if name == "synod" {
 			usage += " [--compact]"
