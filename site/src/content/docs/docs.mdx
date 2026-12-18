@@ -1,0 +1,59 @@
+---
+title: Quick start
+description: Set up a shared model catalog in Codex or Claude Code and check a review role.
+---
+import { Tabs, TabItem } from '@astrojs/starlight/components';
+
+Connect your first coding assistant and check which model it would use for a review. The Synod plugin includes a local MCP server and a delegation skill.
+
+## 1. Create your catalog
+
+Create `~/.config/synod/synod.toml` in your home directory, including on Windows. If you already have a catalog, keep your settings and add only missing roles.
+
+```toml title="synod.toml"
+[roles.review]
+preferences = [
+  { model = "primary/reasoner", effort = "xhigh" },
+  { model = "local/reviewer" },
+]
+```
+
+:::tip[First run]
+Replace the sample IDs with models your client can use. Put your preferred model first. Leave out `effort` to use the client default.
+:::
+
+## 2. Install the plugin
+
+Choose one connection per client. If you already registered Synod directly, [check the migration steps](https://github.com/Locker-Room-Tools/synod/blob/main/docs/plugins.md#switch-an-existing-client) first.
+
+<Tabs syncKey="plugin">
+<TabItem label="Codex">
+```sh
+codex plugin marketplace add Locker-Room-Tools/synod --ref main
+codex plugin add synod@synod-local
+```
+Check the connection with `codex mcp list`.
+</TabItem>
+<TabItem label="Claude Code">
+```sh
+claude plugin marketplace add 'Locker-Room-Tools/synod#main'
+claude plugin install synod@synod-local
+```
+Check the connection with `/mcp` inside Claude Code.
+</TabItem>
+</Tabs>
+
+Plugin versions from 0.1.0 download and verify the binary on first use if it is missing. For older packages, OpenCode or Kimi Code, [install the binary](./installation/) and follow the [client instructions](./integrations/).
+
+## 3. Check the connection
+
+Start a fresh session in a trusted workspace. Ask your lead agent to read the catalog.
+
+```text title="Prompt"
+Call synod_roles with {}. Show the review choices in order
+without starting any agents.
+```
+
+Check the first model, its effort and the fallback against your file. A successful lookup confirms that the client can read the catalog. Model access and permission to delegate still depend on the client.
+
+Next, [add another role](./roles/) or [connect another client](./integrations/).
