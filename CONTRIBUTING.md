@@ -24,6 +24,14 @@ go run golang.org/x/vuln/cmd/govulncheck@v1.11.0 ./...
 
 The path command prints the absolute sample path. To try the MCP server with a client, launch `./synod --config ./synod.example.toml` over stdio. The server waits for a client to initialize it. The process tests perform this handshake automatically.
 
+## Website and documentation
+
+The Astro landing page and Starlight guides live in [site/](site/). From that directory, use Node.js 24 and run `npm ci`, then `npm run dev`. Open the printed URL under `/synod/`. Run `npm run check` and `npm test` before submitting changes. Use `npm run preview` to try the built search index.
+
+Edit the guides in [site/src/content/docs/](site/src/content/docs/) alongside the corresponding CLI, plugin or MCP changes. Keep command examples consistent with the README and the repository guides in `docs/`. See [site artwork](site/ASSETS.md) before reusing graphics.
+
+The [Pages workflow](.github/workflows/pages.yml) publishes the static build from `main`. The default origin and base match the Synod project on GitHub Pages. To test a different URL, set `SITE_ORIGIN` and `SITE_BASE` (for example `SITE_BASE=/ npm test`).
+
 ## Check plugin delivery
 
 Use a checkout with the release tags and run `go test -run TestPluginCompatibility -v ./integration`. CI sets `SYNOD_REQUIRE_RELEASE_FIXTURES=1` so missing historical sources fail the test. A shallow clone without the tags skips those cases locally. Run `python3 scripts/plugin_version_test.py` for the manifest and minimum release checks.
