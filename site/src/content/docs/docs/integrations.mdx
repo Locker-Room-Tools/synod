@@ -1,0 +1,78 @@
+---
+title: Integrations
+description: Register one Synod MCP server per coding client and verify the connection.
+---
+import { Tabs, TabItem } from '@astrojs/starlight/components';
+
+Codex and Claude Code users can [install the plugin](../) for a bundled delegation skill. Skip direct registration if the plugin is active.
+
+## Direct MCP connection
+
+[Install Synod](../installation/) and [create a catalog](../roles/) first. Use the same terminal for both steps below.
+
+<Tabs syncKey="os">
+<TabItem label="macOS and Linux">
+```sh
+bin="$HOME/.local/bin/synod"
+```
+</TabItem>
+<TabItem label="Windows">
+```powershell
+$bin = Join-Path $HOME '.local\bin\synod.exe'
+```
+</TabItem>
+</Tabs>
+
+Choose your client. For Kimi Code, use the absolute path in the JSON file instead of the shell variable.
+
+<Tabs>
+<TabItem label="Codex">
+```sh
+codex mcp add synod -- "$bin"
+codex mcp get synod
+```
+To disconnect, run `codex mcp remove synod`.
+</TabItem>
+<TabItem label="Claude Code">
+```sh
+claude mcp add --scope user --transport stdio synod -- "$bin"
+claude mcp get synod
+```
+To disconnect, run `claude mcp remove --scope user synod`.
+</TabItem>
+<TabItem label="OpenCode">
+```sh
+opencode mcp add synod --global -- "$bin"
+opencode mcp list
+```
+On OpenCode 2.3.0, check again against the same service if the first result is empty or pending. A model override requires an explicit user request. See the [OpenCode notes](https://github.com/Locker-Room-Tools/synod/blob/main/docs/agents.md#opencode).
+</TabItem>
+<TabItem label="Kimi Code">
+Merge this server into `~/.kimi-code/mcp.json`, preserving other servers. Replace the path with the absolute path to your binary. Open a new session and check `/mcp`.
+
+```json
+{
+  "mcpServers": {
+    "synod": { "command": "/absolute/path/to/synod", "args": [] }
+  }
+}
+```
+</TabItem>
+</Tabs>
+
+## Verify the tool
+
+Start a fresh session and ask the lead to call `synod_roles` with `{}` once. Compare the returned review choices with your file without starting a worker.
+
+## Make the lookup routine
+
+For direct connections, add a standing instruction to your client's project or personal rules. Keep the existing rules intact.
+
+```text
+Read synod_roles with {} once per session before choosing a model
+for authorized delegation. Respect user instructions and client
+limits. Follow the first available allowed preference for the role.
+If there is no eligible choice, report it.
+```
+
+OpenCode and Kimi Code can also use the [standalone delegation skill](https://github.com/Locker-Room-Tools/synod/blob/main/docs/agents.md#optional-standalone-skill).
