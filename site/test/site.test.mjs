@@ -2,11 +2,14 @@ import assert from 'node:assert/strict';
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import test from 'node:test';
 
-const base = (process.env.SITE_BASE ?? '/synod').replace(/\/$/, '') + '/';
+const base = (process.env.SITE_BASE || '/').replace(/\/$/, '') + '/';
 const html = file => readFileSync('dist/' + file, 'utf8');
 
 test('the overview leads to Quick start and the documentation is searchable', () => {
   assert.ok(html('index.html').includes('href="' + base + 'docs/"'));
+  const origin = process.env.SITE_ORIGIN || 'https://synod.lockertools.org';
+  assert.ok(html('index.html').includes('rel="canonical" href="' + new URL(base, origin).href + '"'));
+  assert.ok(html('docs/index.html').includes('href="https://lockertools.org/"'));
   assert.match(html('docs/index.html'), /<h1[^>]*>Quick start<\/h1>/);
   assert.ok(existsSync('dist/pagefind/pagefind.js'));
 });
