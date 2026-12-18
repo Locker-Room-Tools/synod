@@ -92,6 +92,8 @@ Ask the lead to call `synod_roles` with `{}` and check the returned roles. If st
 
 ## Commands
 
+Run `synod --help` in a color terminal at least 80 columns wide for a command guide and an example. Set `NO_COLOR=1` for plain help. Redirected output stays plain.
+
 | Command | Result |
 | --- | --- |
 | `synod` | Start the MCP server over stdio. |
