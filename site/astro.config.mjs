@@ -2,8 +2,8 @@ import { defineConfig } from 'astro/config';
 import starlight from '@astrojs/starlight';
 
 export default defineConfig({
-  site: process.env.SITE_ORIGIN || 'https://locker-room-tools.github.io',
-  base: process.env.SITE_BASE ?? '/synod',
+  site: process.env.SITE_ORIGIN || 'https://synod.lockertools.org',
+  base: process.env.SITE_BASE || '/',
   trailingSlash: 'always',
   devToolbar: { enabled: false },
   integrations: [
