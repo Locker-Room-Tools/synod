@@ -51,3 +51,7 @@ After restarting Claude Code, check `/mcp` and try `/synod:delegate Show review 
 | Claude Code | `claude plugin uninstall synod@synod-local` | `claude plugin marketplace remove synod-local` |
 
 See the [Codex plugin guide](https://developers.openai.com/codex/plugins/build) and [Claude Code marketplace guide](https://code.claude.com/docs/en/plugin-marketplaces) for client-specific options.
+
+## License
+
+The plugin code is licensed under [MIT](../../LICENSE). The [Synod icon](assets/icon.png) is © 2026 Locker Room Tools contributors. All rights reserved. See the [artwork notice](../../ASSETS.md).
