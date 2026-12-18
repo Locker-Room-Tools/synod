@@ -30,7 +30,7 @@ permissions:
 
 jobs:
   scope:
-    name: Check documentation changes
+    name: Check commits and documentation
     runs-on: ubuntu-latest
     outputs:
       docs_only: ${{ steps.diff.outputs.docs_only }}
@@ -39,7 +39,7 @@ jobs:
         if: github.event_name == 'pull_request'
         with:
           persist-credentials: false
-          fetch-depth: 2
+          fetch-depth: 0
       - name: Match documented install commands to the installer tests
         if: github.event_name == 'pull_request'
         shell: bash
@@ -56,6 +56,13 @@ jobs:
         env:
           BASE: ${{ github.event.pull_request.base.sha }}
         run: |
+          header='^[[:alpha:]][[:alnum:]_-]*(\([^()]+\))?!?: [^[:space:]]'
+          git log --no-merges --format='%h %s' "$BASE..HEAD" | while read -r sha subject; do
+            if [[ ! $subject =~ $header ]]; then
+              echo "Invalid Conventional Commit header in $sha (see CONTRIBUTING.md)" >&2
+              exit 1
+            fi
+          done
           for branch in "$GITHUB_HEAD_REF" "$GITHUB_BASE_REF"; do
             if [[ "$branch" == release/* ]]; then
               bash scripts/check-version.sh "${branch#release/}"
