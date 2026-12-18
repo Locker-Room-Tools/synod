@@ -34,7 +34,7 @@ The [Pages workflow](.github/workflows/pages.yml) publishes the static build fro
 
 ## Check plugin delivery
 
-Use a checkout with the release tags and run `go test -run TestPluginCompatibility -v ./integration`. CI sets `SYNOD_REQUIRE_RELEASE_FIXTURES=1` so missing historical sources fail the test. A shallow clone without the tags skips those cases locally. Run `python3 scripts/plugin_version_test.py` for the manifest and minimum release checks.
+Use a checkout with the release tags and run `go test -run TestPluginCompatibility -v ./integration`. The first run downloads the dependencies pinned by the minimum release before building it offline. CI sets `SYNOD_REQUIRE_RELEASE_FIXTURES=1` so missing historical sources fail the test. A shallow clone without the tags skips those cases locally. Run `python3 scripts/plugin_version_test.py` for the manifest and minimum release checks.
 
 With the native Codex and Claude Code clients from [CI](.github/workflows/ci.yml) on PATH, run `python3 scripts/client_smoke.py` (`python` on Windows). The script uses temporary profiles and a local marketplace. It redirects the installer in each disposable cache to a loopback release fixture for the first start, then restores the original installer for the offline check.
 
@@ -42,6 +42,8 @@ The command probes and client discovery results are separate. A trust or login n
 
 ## Prepare a pull request
 
+- Use [Conventional Commits](https://www.conventionalcommits.org/en/v1.0.0/) for each commit. CI checks non-merge headers such as `fix(cli): handle empty input` and `feat!: change the default format`. Rebase merging preserves them.
+- Dependabot targets `dev` for version updates. Revisit the exclusions in `.github/dependabot.yml` when upgrading Go or Astro's TypeScript checker.
 - Keep each PR small enough to review independently. For dependent changes, get feedback on each step before starting the next.
 - Explain the behavior, include a regression test for fixes and update user-facing examples when commands change.
 - Run `gofmt` on changed Go files. Check that `gofmt -l .` prints nothing.
