@@ -29,7 +29,7 @@ func TestPluginLauncher(t *testing.T) {
 		testutil.WriteFile(t, filepath.Join(plugin, name), string(data), 0o755)
 	}
 	bin := pluginBinary(home)
-	build := exec.CommandContext(t.Context(), "go", "build", "-ldflags", "-X main.version=v0.10.0", "-o", bin, ".")
+	build := exec.CommandContext(t.Context(), "go", "build", "-ldflags", "-X main.version=v0.10.0", "-o", bin, "./cmd/synod")
 	if out, err := build.CombinedOutput(); err != nil {
 		t.Fatalf("build: %v, %s", err, out)
 	}

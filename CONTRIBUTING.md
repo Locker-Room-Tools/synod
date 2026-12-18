@@ -4,7 +4,9 @@ Use [issues](https://github.com/Locker-Room-Tools/synod/issues) for bugs and pro
 
 ## Repository layout
 
-- `main.go` handles CLI arguments and connects the MCP server to the catalog and update packages.
+- `cmd/synod/main.go` passes the build version and arguments to `internal/cli` and exits with its status.
+- `internal/cli` parses arguments, renders terminal help and reports command results.
+- `internal/server` serves MCP over stdio and coordinates catalog access and startup maintenance.
 - `internal/catalog` parses the role configuration, encodes MCP responses and applies reloads.
 - `internal/update` manages release downloads, installation, background checks and cleanup.
 - `integration` tests the CLI and plugin lifecycle against built executables. Shared test helpers live in `internal/testutil`.
@@ -15,7 +17,7 @@ Fork the repository, clone your fork and branch from `dev`. Use `feature/<name>`
 
 ```sh
 go mod verify
-go build -o synod .
+go build -o synod ./cmd/synod
 ./synod config path --config ./synod.example.toml
 go vet ./...
 go test -race -count=1 ./...

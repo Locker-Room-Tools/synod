@@ -40,7 +40,7 @@ for os in darwin linux windows; do
     if [[ $os == windows ]]; then suffix=.exe; fi
     for arch in amd64 arm64; do
         file="$out/synod-$os-$arch$suffix"
-        CGO_ENABLED=0 GOOS=$os GOARCH=$arch go build -trimpath -ldflags "-X main.version=$tag" -o "$file" .
+        CGO_ENABLED=0 GOOS=$os GOARCH=$arch go build -trimpath -ldflags "-X main.version=$tag" -o "$file" ./cmd/synod
         test -s "$file"
     done
 done
