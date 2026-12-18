@@ -8,41 +8,26 @@ Codex and Claude Code users can [install the plugin](../) for a bundled delegati
 
 ## Direct MCP connection
 
-[Install Synod](../installation/) and [create a catalog](../roles/) first. Use the same terminal for both steps below.
-
-<Tabs syncKey="os">
-<TabItem label="macOS and Linux">
-```sh
-bin="$HOME/.local/bin/synod"
-```
-</TabItem>
-<TabItem label="Windows">
-```powershell
-$bin = Join-Path $HOME '.local\bin\synod.exe'
-```
-</TabItem>
-</Tabs>
-
-Choose your client. For Kimi Code, use the absolute path in the JSON file instead of the shell variable.
+[Install Synod](../installation/) and [create a catalog](../roles/) first. Follow any printed `PATH` instructions. If your client cannot find `synod`, replace the final `synod` with the quoted absolute executable path printed by the installer.
 
 <Tabs>
 <TabItem label="Codex">
 ```sh
-codex mcp add synod -- "$bin"
+codex mcp add synod -- synod
 codex mcp get synod
 ```
 To disconnect, run `codex mcp remove synod`.
 </TabItem>
 <TabItem label="Claude Code">
 ```sh
-claude mcp add --scope user --transport stdio synod -- "$bin"
+claude mcp add --scope user --transport stdio synod -- synod
 claude mcp get synod
 ```
 To disconnect, run `claude mcp remove --scope user synod`.
 </TabItem>
 <TabItem label="OpenCode">
 ```sh
-opencode mcp add synod --global -- "$bin"
+opencode mcp add synod --global -- synod
 opencode mcp list
 ```
 On OpenCode 2.3.0, check again against the same service if the first result is empty or pending. A model override requires an explicit user request. See the [OpenCode notes](https://github.com/Locker-Room-Tools/synod/blob/main/docs/agents.md#opencode).

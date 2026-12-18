@@ -22,7 +22,7 @@ cat > "$root/curl" <<'STUB'
 #!/bin/sh
 set -eu
 if [ "$1" = -fsSL ]; then
-    [ "$2" = "https://raw.githubusercontent.com/Locker-Room-Tools/synod/main/plugins/synod/install.sh" ]
+    [ "$2" = "https://synod.lockertools.org/install.sh" ]
     cat "$HOME/install.sh"
     exit
 fi
@@ -61,8 +61,20 @@ reject() {
 }
 
 export ASSET=synod-linux-arm64
-printf 'abc' > "$HOME/payload"
-hash=ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad
+cat > "$HOME/payload" <<'STUB'
+#!/bin/sh
+case "$1" in
+    version) echo v0.10.0 ;;
+    --compact) echo '{"fixture":true}' ;;
+    *) exit 1 ;;
+esac
+STUB
+if command -v sha256sum >/dev/null 2>&1; then
+    hash=$(sha256sum < "$HOME/payload")
+else
+    hash=$(shasum -a 256 < "$HOME/payload")
+fi
+hash=${hash%% *}
 printf '%s  %s\n' "$hash" "$ASSET" > "$HOME/manifest"
 (CPU=sparc reject "Unsupported CPU" sh "$installer")
 (SYSTEM=Unknown reject "requires macOS or Linux" sh "$installer")
@@ -100,9 +112,10 @@ unlink "$lock"
 unlink "$root/sleep"
 [ ! -e "$target" ] && [ ! -e "$receipt" ] || exit 1
 
+mv "$HOME/payload" "$HOME/valid"
 printf 'corrupt' > "$HOME/payload"
 reject "Invalid SHA-256" sh "$installer"
-printf 'abc' > "$HOME/payload"
+mv "$HOME/valid" "$HOME/payload"
 printf '%s  %s\n' "$hash" "$ASSET" >> "$HOME/manifest"
 reject "Invalid SHA-256" sh "$installer"
 [ ! -e "$target" ]
@@ -119,7 +132,16 @@ unlink "$target"
 cp "$(dirname "$installer")/../plugins/synod/install.sh" "$HOME/install.sh"
 (
     cd "$root"
-    script=$(curl -fsSL https://raw.githubusercontent.com/Locker-Room-Tools/synod/main/plugins/synod/install.sh) && sh -c "$script"
+    # Even losing just the closing brace must prevent all installer side effects.
+    if sed '$d' "$HOME/install.sh" | sh 2> "$root/err"; then exit 1; fi
+    [ -z "$(ls -A "$HOME/.local/bin")" ]
+    (
+        curl -fsSL https://synod.lockertools.org/install.sh | sh
+    ) > "$root/out"
+    grep -F 'Installed Synod v0.10.0' "$root/out"
+    grep -F 'SHA-256 verified' "$root/out"
+    grep -F 'export PATH="$HOME/.local/bin:$PATH"' "$root/out"
+    grep -F "Configuration: $config" "$root/out"
 )
 [ -x "$target" ]
 [ ! -L "$receipt" ] && [ -f "$receipt" ] && [ ! -s "$receipt" ]
@@ -128,7 +150,8 @@ reject "already exists" sh "$installer"
 unlink "$target"
 export ASSET=synod-darwin-arm64
 printf '%s  %s\n' "$hash" "$ASSET" > "$HOME/manifest"
-SYSTEM=Darwin CPU=arm64 sh "$installer"
+PATH="$HOME/.local/bin:$PATH" SYSTEM=Darwin CPU=arm64 sh "$installer" > "$root/out"
+grep -F 'Synod is available on PATH.' "$root/out"
 cmp "$HOME/payload" "$target"
 unlink "$target"
 export ASSET=synod-darwin-amd64
@@ -142,19 +165,6 @@ cmp "$HOME/payload" "$target"
 plugin="$root/test plugin"
 cp -R "$(dirname "$installer")/../plugins/synod" "$plugin"
 unlink "$target"
-cat > "$HOME/payload" <<'STUB'
-#!/bin/sh
-case "$1" in
-    version) echo v0.10.0 ;;
-    --compact) echo '{"fixture":true}' ;;
-    *) exit 1 ;;
-esac
-STUB
-if command -v sha256sum >/dev/null 2>&1; then
-    hash=$(sha256sum < "$HOME/payload")
-else
-    hash=$(shasum -a 256 < "$HOME/payload")
-fi
 export ASSET=synod-linux-amd64 CPU=x86_64 SYSTEM=Linux
 printf '%s  %s\n' "${hash%% *}" "$ASSET" > "$HOME/manifest"
 CLIENT=one "$plugin/launch" > "$root/one" &

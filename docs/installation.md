@@ -6,49 +6,37 @@ Synod publishes standalone binaries for macOS, Linux and Windows on arm64 and am
 
 If you use the [Codex or Claude Code plugin](plugins.md), skip the standalone installer. The plugin launcher checks for a compatible executable on first use and installs it if missing. Both paths use the same binary and [role catalog](setup.md).
 
-For standalone use, run the command for your platform from any directory. It downloads and runs the installer from this repository's `main` branch. The installer selects the latest stable [GitHub release](https://github.com/Locker-Room-Tools/synod/releases/latest) for amd64 or arm64, checks the binary against `checksums.txt` and refuses to overwrite an existing executable. To upgrade, use [`synod update`](#maintain-an-installation).
+For standalone use, run the command for your platform from any directory. The website serves the same installer as the plugin. The installer selects the latest stable [GitHub release](https://github.com/Locker-Room-Tools/synod/releases/latest) for amd64 or arm64, checks the binary against `checksums.txt` and refuses to overwrite an existing executable. To upgrade, use [`synod update`](#maintain-an-installation).
 
 **macOS and Linux**
 
 ```sh
-script=$(curl -fsSL https://raw.githubusercontent.com/Locker-Room-Tools/synod/main/plugins/synod/install.sh) && sh -c "$script"
+curl -fsSL https://synod.lockertools.org/install.sh | sh
 ```
 
 **Windows (PowerShell)**
 
 ```powershell
-& ([scriptblock]::Create((irm -UseBasicParsing 'https://raw.githubusercontent.com/Locker-Room-Tools/synod/main/plugins/synod/install.ps1')))
+& ([scriptblock]::Create((irm -UseBasicParsing 'https://synod.lockertools.org/install.ps1')))
 ```
 
 On macOS and Linux, the installer needs a POSIX shell, `curl`, `link` and either `sha256sum` or `shasum`. On Windows, use Windows PowerShell 5.1 or PowerShell 7+. Keep `.local` and `.local/bin` as ordinary directories. Neither installer edits your shell profile or role catalog.
 
 To review the script before running it, inspect [install.sh](../plugins/synod/install.sh) or [install.ps1](../plugins/synod/install.ps1) in a trusted checkout. From its root, run `sh scripts/install.sh` or `pwsh -File scripts/install.ps1`. The wrappers in `scripts/` require the checkout.
 
-## Configure roles and connect Codex
+The shell installer runs as one block. If the download stops before the closing brace, `sh` cannot execute the block. For automation, use a shell with `pipefail` enabled to catch a failed `curl` even when it returns no data.
 
-Create `~/.config/synod/synod.toml` using the [setup guide](setup.md). You can also save the [example catalog](../synod.example.toml) at that path if the file is missing. Replace the sample models with your own choices before connecting.
+## Connect a client
 
-The commands below verify the installed version, print the catalog path and register one direct Codex connection. If you use the plugin or [another client](agents.md#connect-a-client-directly), skip the last line.
+The installer prints the verified release version, executable path and configuration path. If prompted, run the printed command to put Synod on `PATH` for this terminal. For future sessions, add `~/.local/bin` to your shell profile's `PATH` or `%USERPROFILE%\.local\bin` to your Windows user `Path`.
 
-### macOS and Linux
+[Set up your roles](setup.md) at the printed configuration path. Then choose one connection per client.
 
-```sh
-bin="$HOME/.local/bin/synod"
-"$bin" version
-"$bin" config path
-codex mcp add synod -- "$bin"
-```
+- **OpenCode** — run `opencode mcp add synod --global -- synod` and check `opencode mcp list`.
+- **Kimi Code** — add the printed executable path to [`~/.kimi-code/mcp.json`](agents.md#kimi-code) and check `/mcp`.
+- **Codex or Claude Code** — use the [plugin](plugins.md) or [register directly](agents.md#connect-a-client-directly).
 
-### Windows (PowerShell 7+)
-
-```powershell
-$bin = Join-Path $HOME '.local\bin\synod.exe'
-& $bin version
-& $bin config path
-codex mcp add synod -- $bin
-```
-
-Start a new Codex session and ask the lead to call `synod_roles` with `{}`. Check the role names and fallback order against your file.
+If a desktop client cannot find `synod`, register the absolute executable path. Start a new session and [verify the role lookup](agents.md#verify-the-setup).
 
 ## Maintain an installation
 
