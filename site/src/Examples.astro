@@ -1,0 +1,86 @@
+---
+import { Code } from 'astro:components';
+
+const examples = [
+  {
+    title: 'Review',
+    toml: `[roles.review]
+preferences = [
+  { model = "primary/reasoner", effort = "xhigh" },
+  { model = "local/reviewer" },
+]`,
+    note: 'Try primary/reasoner first, then local/reviewer.',
+  },
+  {
+    title: 'Implementation',
+    toml: `[roles.implementation]
+preferences = [
+  { model = "primary/reasoner", effort = "medium" },
+]`,
+    note: 'Use medium effort for a scoped change.',
+  },
+  {
+    title: 'Testing',
+    toml: `[roles.testing]
+preferences = [
+  { model = "local/tester" },
+]`,
+    note: 'Let the client choose the effort for local/tester.',
+  },
+];
+---
+<div class="snippet">
+  <div class="choices" role="group" aria-label="Role example">
+    {examples.map(({ title }, index) => (
+      <button aria-pressed={index === 0} aria-controls={title}>{title}</button>
+    ))}
+  </div>
+  <div aria-live="polite">
+    {examples.map(({ title, toml, note }, index) => (
+      <div id={title} hidden={index !== 0}>
+        <Code code={toml} lang="toml" themes={{ light: 'github-light', dark: 'github-dark' }} />
+        <p>{note}</p>
+      </div>
+    ))}
+  </div>
+</div>
+
+<script>
+  const buttons = document.querySelectorAll<HTMLButtonElement>('.choices button');
+  for (const choice of buttons) {
+    choice.addEventListener('click', () => {
+      for (const button of buttons) {
+        button.ariaPressed = String(choice === button);
+        document.getElementById(button.getAttribute('aria-controls')!)!.hidden = choice !== button;
+      }
+    });
+  }
+</script>
+
+<style>
+  .snippet { border: 1px solid var(--rule); border-radius: 14px; overflow: hidden; min-width: 0; }
+  .choices { display: flex; gap: clamp(10px, 1.6vw, 22px); padding: 0 4%; }
+  button {
+    border: 0;
+    background: transparent;
+    cursor: pointer;
+    min-height: 48px;
+    color: var(--sub);
+    padding: 0;
+    font: 570 clamp(.78rem, 1.35vw, .9rem) Inter, sans-serif;
+  }
+  button:hover { color: var(--ink); }
+  button[aria-pressed="true"] { color: var(--accent); box-shadow: inset 0 -2px; }
+  .snippet :global(pre) {
+    background: var(--surface) !important;
+    border-block: 1px solid var(--rule);
+    padding: 20px 4%;
+    margin: 0;
+    min-height: 10.5em;
+    font: 500 clamp(.78rem, 1.25vw, .9rem)/1.65 ui-monospace, monospace;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+  }
+  :global([data-theme="dark"]) .snippet :global(pre span) { color: var(--shiki-dark) !important; }
+  p { color: var(--sub); font-size: .9rem; margin: 14px 4%; }
+</style>

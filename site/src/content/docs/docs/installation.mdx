@@ -1,0 +1,52 @@
+---
+title: Installation
+description: Install, verify and update the standalone Synod binary on macOS, Linux or Windows.
+---
+import { Tabs, TabItem } from '@astrojs/starlight/components';
+
+Use the standalone binary for a direct MCP connection. If you installed a launcher plugin through the [quick start](../), it can install the binary for you.
+
+## Install a release
+
+The following commands run the installer from `main`. It downloads the latest stable amd64 or arm64 binary and checks its SHA-256 digest against the [release checksums](https://github.com/Locker-Room-Tools/synod/releases/latest). It preserves existing installations and leaves your shell profile alone.
+
+<Tabs syncKey="os">
+<TabItem label="macOS and Linux">
+Use a POSIX shell with `curl`, `link` and either `shasum` or `sha256sum`. [Inspect install.sh](https://github.com/Locker-Room-Tools/synod/blob/main/plugins/synod/install.sh) before running it.
+
+```sh
+script=$(curl -fsSL https://raw.githubusercontent.com/Locker-Room-Tools/synod/main/plugins/synod/install.sh) && sh -c "$script"
+```
+
+```sh
+bin="$HOME/.local/bin/synod"
+"$bin" version
+"$bin" config path
+```
+</TabItem>
+<TabItem label="Windows">
+Use Windows PowerShell 5.1 or PowerShell 7+. [Inspect install.ps1](https://github.com/Locker-Room-Tools/synod/blob/main/plugins/synod/install.ps1) before running it.
+
+```powershell
+& ([scriptblock]::Create((irm -UseBasicParsing 'https://raw.githubusercontent.com/Locker-Room-Tools/synod/main/plugins/synod/install.ps1')))
+```
+
+```powershell
+$bin = Join-Path $HOME '.local\bin\synod.exe'
+& $bin version
+& $bin config path
+```
+</TabItem>
+</Tabs>
+
+Keep `.local` and `.local/bin` as ordinary directories. Create your [role catalog](../roles/) at the printed path before [connecting a client](../integrations/).
+
+## Update an installation
+
+Run `synod update` to download and verify a release, then restart the client's MCP server. If the executable is outside `PATH`, use the absolute path above. Close clients first if the file is locked.
+
+Synod saves the previous executable under `~/.local/bin/.synod-backups/`. Background updates are opt-in. See the [installation guide](https://github.com/Locker-Room-Tools/synod/blob/main/docs/installation.md#optional-background-updates) for version requirements, update intervals and rollback details.
+
+## Build from source
+
+From a checkout with Go 1.25 or newer, run `go build -o synod .`. Register the absolute path to this binary instead of the managed installation. Development builds report `dev` and cannot update themselves.
