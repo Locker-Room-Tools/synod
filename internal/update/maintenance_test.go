@@ -220,7 +220,7 @@ func TestCleanupOnlyManagedInactiveVersions(t *testing.T) {
 func TestTaggedVersionUsesManagedPath(t *testing.T) {
 	home := t.TempDir()
 	binary := filepath.Join(home, "synod"+executableSuffix())
-	build := exec.CommandContext(t.Context(), "go", "build", "-ldflags", "-X main.version=v1.9.0", "-o", binary, "../..")
+	build := exec.CommandContext(t.Context(), "go", "build", "-ldflags", "-X main.version=v1.9.0", "-o", binary, "../../cmd/synod")
 	if output, err := build.CombinedOutput(); err != nil {
 		t.Fatalf("build tagged Synod: %v\n%s", err, output)
 	}

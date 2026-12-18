@@ -78,7 +78,7 @@ With the [sample file](synod.example.toml), review starts with `primary/reasoner
 Use an up-to-date Go toolchain (minimum language version 1.25). From the repository root, run the following in a POSIX shell.
 
 ```sh
-go build -o synod .
+go build -o synod ./cmd/synod
 config="$(./synod config path)"
 mkdir -p "$(dirname "$config")"
 cp -n synod.example.toml "$config"
