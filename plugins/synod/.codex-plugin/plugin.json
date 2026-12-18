@@ -1,6 +1,6 @@
 {
   "name": "synod",
-  "version": "0.1.2",
+  "version": "0.1.3",
   "description": "Read ordered model and effort preferences before delegating work.",
   "author": {
     "name": "Locker Room Tools"
