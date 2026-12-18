@@ -1,33 +1,28 @@
-package main
+package cli
 
 import (
-	"context"
 	"errors"
 	"flag"
 	"fmt"
 	"os"
 	"path/filepath"
-	"sync"
 
 	"github.com/Locker-Room-Tools/synod/internal/catalog"
+	"github.com/Locker-Room-Tools/synod/internal/server"
 	"github.com/Locker-Room-Tools/synod/internal/update"
-	"github.com/modelcontextprotocol/go-sdk/mcp"
 )
 
-// The release build sets version with -ldflags "-X main.version=<tag>".
-var version = "dev"
-
-func main() {
-	args := os.Args[1:]
+// Run executes the requested command and returns its process exit code.
+func Run(args []string, version string) int {
 	var compact, configured bool
-	action := func(path string) error { return serve(path, compact, !configured) }
+	action := func(path string) error { return server.Run(path, version, compact, !configured) }
 	name := "synod"
 	if len(args) > 0 {
 		switch args[0] {
 		case "config":
 			if len(args) < 2 || args[1] != "path" {
 				fmt.Fprintln(os.Stderr, "usage: synod config path [--config <path>]")
-				os.Exit(2)
+				return 2
 			}
 			args = args[2:]
 			action = printConfigPath
@@ -39,13 +34,13 @@ func main() {
 		case "version", "update", "cleanup":
 			if len(args) != 1 {
 				fmt.Fprintf(os.Stderr, "usage: synod %s\n", args[0])
-				os.Exit(2)
+				return 2
 			}
-			if err := update.Run(args[0], version); err != nil {
+			if err := runCommand(args[0], version); err != nil {
 				fmt.Fprintf(os.Stderr, "synod %s: %v\n", args[0], err)
-				os.Exit(1)
+				return 1
 			}
-			return
+			return 0
 		}
 	}
 	flags := flag.NewFlagSet(name, flag.ContinueOnError)
@@ -70,13 +65,13 @@ func main() {
 	}
 	if err := flags.Parse(args); err != nil {
 		if errors.Is(err, flag.ErrHelp) {
-			return
+			return 0
 		}
-		os.Exit(2)
+		return 2
 	}
 	if flags.NArg() != 0 {
 		fmt.Fprintln(os.Stderr, "synod: unexpected positional arguments (use --config <path>)")
-		os.Exit(2)
+		return 2
 	}
 	flags.Visit(func(option *flag.Flag) {
 		configured = configured || option.Name == "config"
@@ -85,15 +80,16 @@ func main() {
 		home, err := os.UserHomeDir()
 		if err != nil {
 			fmt.Fprintf(os.Stderr, "synod: find home directory for the default configuration: %v (use --config <path>)\n", err)
-			os.Exit(1)
+			return 1
 		}
 		*config = filepath.Join(home, ".config", "synod", "synod.toml")
 	}
 
 	if err := action(*config); err != nil {
 		fmt.Fprintf(os.Stderr, "synod: %v\n", err)
-		os.Exit(1)
+		return 1
 	}
+	return 0
 }
 
 func printConfigPath(path string) error {
@@ -108,50 +104,26 @@ func printConfigPath(path string) error {
 	return err
 }
 
-func serve(path string, compact, defaultConfig bool) error {
-	cache, interval, err := catalog.Open(path, compact)
-	if err != nil {
-		return err
-	}
-	description := "Read the configured roles and their ordered model preferences."
-	if compact {
-		description = "Read ordered role preferences. For rows use role_fields and preference_fields. choice_indices index choices from zero. Missing trailing fields are absent."
-	}
-	openWorld := false
-
-	server := mcp.NewServer(&mcp.Implementation{Name: "synod", Version: version}, &mcp.ServerOptions{
-		Instructions: "Before choosing a model for authorized delegation, call synod_roles once per session. Reuse the catalog until reload or restart. Respect explicit choices and client restrictions. Reading preferences never authorizes delegation.",
-	})
-	mcp.AddTool(server, &mcp.Tool{
-		Name:        "synod_roles",
-		Description: description,
-		InputSchema: map[string]any{
-			"type":                 "object",
-			"additionalProperties": false,
-		},
-		Annotations: &mcp.ToolAnnotations{
-			ReadOnlyHint:  true,
-			OpenWorldHint: &openWorld,
-		},
-	}, func(context.Context, *mcp.CallToolRequest, struct{}) (*mcp.CallToolResult, any, error) {
-		text, err := cache.Snapshot()
+func runCommand(command, version string) error {
+	switch command {
+	case "version":
+		fmt.Println(version)
+	case "cleanup":
+		removed, err := update.Cleanup()
 		if err != nil {
-			return nil, nil, err
+			return err
 		}
-		return &mcp.CallToolResult{
-			Content: []mcp.Content{&mcp.TextContent{Text: text}},
-		}, nil, nil
-	})
-	if update.IsStable(version) {
-		if !defaultConfig {
-			interval = 0
+		fmt.Printf("Removed %d inactive Synod backup(s).\n", removed)
+	case "update":
+		latest, err := update.InstallLatest(version)
+		if err != nil {
+			return err
 		}
-		ctx, cancel := context.WithCancel(context.Background())
-		var worker sync.WaitGroup
-		worker.Go(func() { update.AtStartup(ctx, version, interval) })
-		// Cancel downloads before waiting for maintenance to release local resources.
-		defer worker.Wait()
-		defer cancel()
+		if latest == version {
+			fmt.Printf("No newer release than %s is available.\n", version)
+		} else {
+			fmt.Printf("Updated Synod from %s to %s. Restart the MCP client to use the update.\n", version, latest)
+		}
 	}
-	return server.Run(context.Background(), &mcp.StdioTransport{})
+	return nil
 }
