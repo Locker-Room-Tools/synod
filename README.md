@@ -23,21 +23,23 @@ Synod is a local MCP server. Define roles such as implementation and review in T
 
 <img align="right" width="48" height="48" alt="" src="assets/brand/synod-mascot.svg">
 
-For Codex or Claude Code, the [plugin](docs/plugins.md) bundles the delegation skill and starts Synod on demand. For a direct MCP connection, install the standalone binary with one command.
+**Codex and Claude Code** can use the [plugin](docs/plugins.md). It installs Synod on first use and includes the delegation skill. Skip the standalone installer and [set up your roles](#set-up-your-roles).
+
+**OpenCode, Kimi Code and other MCP clients** use the standalone binary. Run one command for your platform.
 
 **macOS and Linux**
 
 ```sh
-script=$(curl -fsSL https://raw.githubusercontent.com/Locker-Room-Tools/synod/main/plugins/synod/install.sh) && sh -c "$script"
+curl -fsSL https://synod.lockertools.org/install.sh | sh
 ```
 
 **Windows (PowerShell)**
 
 ```powershell
-& ([scriptblock]::Create((irm -UseBasicParsing 'https://raw.githubusercontent.com/Locker-Room-Tools/synod/main/plugins/synod/install.ps1')))
+& ([scriptblock]::Create((irm -UseBasicParsing 'https://synod.lockertools.org/install.ps1')))
 ```
 
-The commands run the installer from `main` and verify the latest release binary against its SHA-256 checksum. See [installation and updates](docs/installation.md) for requirements and manual steps.
+The installer verifies the release checksum and prints the version, executable and configuration paths. If prompted, run the printed `PATH` command in your terminal. See [installation and updates](docs/installation.md) for details.
 
 ### Set up your roles
 
@@ -47,15 +49,21 @@ Create `~/.config/synod/synod.toml` using the [example](synod.example.toml) or a
 
 ### Direct MCP connection
 
-Skip this step if you installed the plugin. For a standalone install, set `bin="$HOME/.local/bin/synod"` in your shell or `$bin = Join-Path $HOME '.local\bin\synod.exe'` in PowerShell, then register one server per client.
+Skip this step for clients using the plugin. Choose one connection per client. If the client has a different `PATH`, replace the final `synod` with the quoted absolute path printed by the installer.
 
 | Client | Command |
 | --- | --- |
-| Codex | `codex mcp add synod -- "$bin"` |
-| Claude Code | `claude mcp add --scope user --transport stdio synod -- "$bin"` |
-| [OpenCode 2.3](docs/agents.md#opencode) | `opencode mcp add synod --global -- "$bin"` |
+| Codex | `codex mcp add synod -- synod` |
+| Claude Code | `claude mcp add --scope user --transport stdio synod -- synod` |
+| [OpenCode 2.3](docs/agents.md#opencode) | `opencode mcp add synod --global -- synod` |
 
-For [Kimi Code](docs/agents.md#kimi-code), add Synod to `mcp.json`. OpenCode and Kimi Code can share the [optional delegation skill](docs/agents.md#optional-standalone-skill).
+For [Kimi Code](docs/agents.md#kimi-code), merge this entry into `mcpServers` in `~/.kimi-code/mcp.json` using the printed executable path.
+
+```json
+{ "synod": { "command": "/absolute/path/to/synod", "args": [] } }
+```
+
+OpenCode and Kimi Code can share the [optional delegation skill](docs/agents.md#optional-standalone-skill).
 
 ### Check the connection
 

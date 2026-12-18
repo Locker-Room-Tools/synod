@@ -8,42 +8,35 @@ Use the standalone binary for a direct MCP connection. If you installed a launch
 
 ## Install a release
 
-The following commands run the installer from `main`. It downloads the latest stable amd64 or arm64 binary and checks its SHA-256 digest against the [release checksums](https://github.com/Locker-Room-Tools/synod/releases/latest). It preserves existing installations and leaves your shell profile alone.
+The website serves the same installer as the plugin. It downloads the latest stable amd64 or arm64 binary and checks its SHA-256 digest against the [release checksums](https://github.com/Locker-Room-Tools/synod/releases/latest). It preserves existing installations and leaves your shell profile alone.
 
 <Tabs syncKey="os">
 <TabItem label="macOS and Linux">
 Use a POSIX shell with `curl`, `link` and either `shasum` or `sha256sum`. [Inspect install.sh](https://github.com/Locker-Room-Tools/synod/blob/main/plugins/synod/install.sh) before running it.
 
 ```sh
-script=$(curl -fsSL https://raw.githubusercontent.com/Locker-Room-Tools/synod/main/plugins/synod/install.sh) && sh -c "$script"
+curl -fsSL https://synod.lockertools.org/install.sh | sh
 ```
 
-```sh
-bin="$HOME/.local/bin/synod"
-"$bin" version
-"$bin" config path
-```
+The entire script runs as one block. A download cut short before the closing brace cannot start installation.
 </TabItem>
 <TabItem label="Windows">
 Use Windows PowerShell 5.1 or PowerShell 7+. [Inspect install.ps1](https://github.com/Locker-Room-Tools/synod/blob/main/plugins/synod/install.ps1) before running it.
 
 ```powershell
-& ([scriptblock]::Create((irm -UseBasicParsing 'https://raw.githubusercontent.com/Locker-Room-Tools/synod/main/plugins/synod/install.ps1')))
+& ([scriptblock]::Create((irm -UseBasicParsing 'https://synod.lockertools.org/install.ps1')))
 ```
 
-```powershell
-$bin = Join-Path $HOME '.local\bin\synod.exe'
-& $bin version
-& $bin config path
-```
 </TabItem>
 </Tabs>
+
+The installer prints the version, executable path and configuration path. If prompted, run the printed `PATH` command in your terminal. For future sessions, add `~/.local/bin` to your shell profile's `PATH` or `%USERPROFILE%\.local\bin` to your Windows user `Path`.
 
 Keep `.local` and `.local/bin` as ordinary directories. Create your [role catalog](../roles/) at the printed path before [connecting a client](../integrations/).
 
 ## Update an installation
 
-Run `synod update` to download and verify a release, then restart the client's MCP server. If the executable is outside `PATH`, use the absolute path above. Close clients first if the file is locked.
+Run `synod update` to download and verify a release, then restart the client's MCP server. If the executable is outside `PATH`, use the executable path printed during installation. Close clients first if the file is locked.
 
 Synod saves the previous executable under `~/.local/bin/.synod-backups/`. Background updates are opt-in. See the [installation guide](https://github.com/Locker-Room-Tools/synod/blob/main/docs/installation.md#optional-background-updates) for version requirements, update intervals and rollback details.
 
