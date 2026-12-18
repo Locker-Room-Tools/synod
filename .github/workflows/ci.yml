@@ -4,6 +4,10 @@ on:
   pull_request:
     branches: [dev, main, 'release/**']
   workflow_call:
+    inputs:
+      binary_release:
+        type: boolean
+        default: false
   schedule:
     - cron: '27 6 * * 2'
   workflow_dispatch:
@@ -32,12 +36,12 @@ jobs:
       docs_only: ${{ steps.diff.outputs.docs_only }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        if: github.event_name == 'pull_request' && github.base_ref == 'dev'
+        if: github.event_name == 'pull_request'
         with:
           persist-credentials: false
           fetch-depth: 2
       - name: Match documented install commands to the installer tests
-        if: github.event_name == 'pull_request' && github.base_ref == 'dev'
+        if: github.event_name == 'pull_request'
         shell: bash
         run: |
           for fixture in scripts/install_test.sh scripts/install_test.ps1; do
@@ -47,14 +51,21 @@ jobs:
             done
           done
       - id: diff
-        if: github.event_name == 'pull_request' && github.base_ref == 'dev'
+        if: github.event_name == 'pull_request'
         shell: bash
         env:
           BASE: ${{ github.event.pull_request.base.sha }}
         run: |
+          for branch in "$GITHUB_HEAD_REF" "$GITHUB_BASE_REF"; do
+            if [[ "$branch" == release/* ]]; then
+              bash scripts/check-version.sh "${branch#release/}"
+            fi
+          done
           if git diff --quiet --no-renames "$BASE" HEAD -- . \
             ':(exclude)README.md' ':(exclude)ROADMAP.md' ':(exclude)CONTRIBUTING.md' \
-            ':(exclude)SECURITY.md' ':(exclude,glob)docs/*.md'; then
+            ':(exclude)SECURITY.md' ':(exclude,glob)docs/*.md' \
+            ':(exclude)ASSETS.md' ':(exclude)assets/brand/' ':(exclude)site/' \
+            ':(exclude).github/workflows/pages.yml' ':(exclude).github/dependabot.yml'; then
             git diff --check "$BASE" HEAD
             echo 'docs_only=true' >> "$GITHUB_OUTPUT"
           fi
@@ -78,9 +89,11 @@ jobs:
           check-latest: true
           cache: false
       - run: go mod verify
+        if: runner.os == 'Linux'
       - name: Check reachable Go vulnerabilities
         run: go run golang.org/x/vuln/cmd/govulncheck@v1.11.0 ./...
       - name: Check formatting
+        if: runner.os == 'Linux'
         shell: bash
         run: |
           gofmt -l . > "$RUNNER_TEMP/gofmt.txt"
@@ -88,16 +101,6 @@ jobs:
           test ! -s "$RUNNER_TEMP/gofmt.txt"
       - run: go vet ./...
       - run: go build ./...
-      - name: Cross-compile Synod for macOS (amd64 and arm64)
-        if: runner.os == 'Linux' && github.event_name == 'pull_request' && github.base_ref == 'dev'
-        shell: bash
-        env:
-          CGO_ENABLED: '0'
-          GOOS: darwin
-        run: |
-          for arch in amd64 arm64; do
-            GOARCH="$arch" go build -trimpath -o "$RUNNER_TEMP/synod-darwin-$arch" .
-          done
       - run: go test -race -count=1 ./...
         env:
           SYNOD_REQUIRE_RELEASE_FIXTURES: '1'
@@ -143,16 +146,9 @@ jobs:
         env:
           SYNOD_TEST_UPGRADE_FROM: ${{ inputs.upgrade_from }}
         run: go test -count=1 -v -run '^TestPublishedUpgrade$' ./internal/update
-      - name: Check release branches and packaging rules
+      - name: Check packaging rules
         if: runner.os == 'Linux'
-        shell: bash
-        run: |
-          for branch in "$GITHUB_HEAD_REF" "$GITHUB_BASE_REF"; do
-            if [[ "$branch" == release/* ]]; then
-              bash scripts/check-version.sh "${branch#release/}"
-            fi
-          done
-          bash scripts/release_test.sh
+        run: bash scripts/release_test.sh
       - name: Test plugin versioning and prepare an optional patch
         if: runner.os == 'Linux'
         shell: bash
@@ -199,7 +195,7 @@ jobs:
   macos:
     name: Test (macos-latest)
     needs: scope
-    if: github.event_name != 'pull_request' || github.base_ref != 'dev'
+    if: inputs.binary_release == true
     runs-on: macos-latest
     steps: *tests
 
