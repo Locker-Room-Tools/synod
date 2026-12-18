@@ -2,13 +2,30 @@ version: 2
 updates:
   - package-ecosystem: gomod
     directory: /
+    ignore:
+      # These releases require Go 1.26.
+      - dependency-name: "golang.org/x/sys"
+        versions: ["0.48.0", "0.49.0", "0.50.0", "0.51.0"]
+    target-branch: dev
+    commit-message:
+      prefix: "chore(deps)"
     schedule:
       interval: weekly
   - package-ecosystem: github-actions
     directory: /
+    target-branch: dev
+    commit-message:
+      prefix: "chore(deps)"
     schedule:
       interval: weekly
   - package-ecosystem: npm
     directory: /site
+    ignore:
+      # @astrojs/check currently accepts TypeScript 5 and 6.
+      - dependency-name: "typescript"
+        versions: ["7.x"]
+    target-branch: dev
+    commit-message:
+      prefix: "chore(deps)"
     schedule:
       interval: weekly
