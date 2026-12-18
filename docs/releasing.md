@@ -7,7 +7,9 @@
 - Use rebase merging for pull requests. Require a pull request, resolved conversations, linear history and the successful CI jobs on `dev` and `main`. Set required approvals to zero for a solo maintainer. Block force pushes and branch deletion.
 - Run a test pull request first and confirm the three platform checks named `Test (ubuntu-latest)`, `Test (macos-latest)` and `Test (windows-latest)` before making them required. Verify that a failing check prevents a merge. Restrict creation of stable release tags to release maintainers.
 
-PRs into `dev` run native Linux and Windows tests. Linux also builds macOS binaries for amd64 and arm64. Documentation-only PRs that match the workflow's allowlist skip all three platform jobs. PRs into `main` or `release/**`, scheduled runs, manual CI and the release workflow run native tests on all three platforms.
+PRs into `dev`, `main` and `release/**` run native Linux and Windows tests for code changes. PRs limited to the documentation, branding and site paths listed in [CI](../.github/workflows/ci.yml) skip platform jobs. The [Pages workflow](../.github/workflows/pages.yml) checks website changes and deploys them from `main`. Scheduled and manual CI runs use Linux and Windows.
+
+Only the manual **Release** workflow requests native macOS tests before packaging. The required macOS check is skipped on PRs, including promotion PRs from `release/**`. Merging a promotion can publish the website and update the plugin marketplace without creating a binary release.
 
 ## Prepare a plugin change
 
@@ -48,7 +50,7 @@ Check installation, `synod version`, `synod config path`, `synod update` and `sy
 
 Run the **CI** workflow manually with `upgrade_from` set to an older published stable tag. For example, use `v0.0.1` when testing an upgrade to `v0.0.2`. Leave the input empty for normal checks. This job downloads and runs public binaries, so choose a trusted branch and release. It never publishes artifacts to Releases.
 
-Each native runner makes a temporary copy of its installer targeting the selected tag, installs under an isolated home, runs `synod update` against the latest release and verifies the backup before removing it with `synod cleanup`. It checks the original TOML after each command, then starts the upgraded server with an unreachable HTTPS proxy and reads the catalog over MCP. Review the reported versions and the named upgrade step on each runner. A passing fixture test alone does not establish a live upgrade.
+Each Linux and Windows runner makes a temporary copy of its installer targeting the selected tag, installs under an isolated home, runs `synod update` against the latest release and verifies the backup before removing it with `synod cleanup`. It checks the original TOML after each command, then starts the upgraded server with an unreachable HTTPS proxy and reads the catalog over MCP. Review the reported versions and the named upgrade step on each runner. A passing fixture test alone does not establish a live upgrade.
 
 ## Recovery
 
