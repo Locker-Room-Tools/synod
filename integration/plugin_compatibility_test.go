@@ -86,6 +86,13 @@ func TestPluginCompatibility(t *testing.T) {
 
 	t.Run("current package with released minimum", func(t *testing.T) {
 		source := archiveCompatibilityRelease(t, minimum, "*.go", "go.mod", "go.sum")
+		// The offline build may need versions absent from the current module's cache.
+		download := exec.CommandContext(t.Context(), "go", "mod", "download")
+		download.Dir = source
+		download.Env = append(os.Environ(), "GOWORK=off", "GOTOOLCHAIN=local")
+		if data, err := download.CombinedOutput(); err != nil {
+			t.Fatalf("prepare Synod %s dependencies: %v\n%s", minimum, err, data)
+		}
 		root := t.TempDir()
 		home := buildCompatibilityServer(t, source, root, minimum)
 		for _, client := range clients {
