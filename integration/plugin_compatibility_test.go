@@ -137,7 +137,14 @@ func buildCompatibilityServer(t *testing.T, source, root, version string) string
 	config := filepath.Join(home, ".config", "synod", "synod.toml")
 	testutil.WriteFile(t, config, "[roles.'проверка']\npreferences = [{model='unit/one'}]\n", 0o600)
 	bin := pluginBinary(home)
-	build := exec.CommandContext(t.Context(), "go", "build", "-buildvcs=false", "-ldflags", "-X main.version="+version, "-o", bin, ".")
+	// Older release archives keep the entry point at the module root.
+	entry := "./cmd/synod"
+	if _, err := os.Stat(filepath.Join(source, "main.go")); err == nil {
+		entry = "."
+	} else if !os.IsNotExist(err) {
+		t.Fatal(err)
+	}
+	build := exec.CommandContext(t.Context(), "go", "build", "-buildvcs=false", "-ldflags", "-X main.version="+version, "-o", bin, entry)
 	build.Dir = source
 	build.Env = append(os.Environ(), "GOPROXY=off", "GOSUMDB=off", "GOTOOLCHAIN=local")
 	if data, err := build.CombinedOutput(); err != nil {

@@ -29,7 +29,7 @@ class PluginVersionTests(unittest.TestCase):
         self.set_versions("1.9.9")
         self.write(MINIMUM, "v0.0.2\n")
         self.write(SKILL, "Delegate using the role catalog.\n")
-        self.write("main.go", "package main\n")
+        self.write("cmd/synod/main.go", "package main\n")
         self.write(".agents/plugins/marketplace.json", "{}\n")
         self.base = self.commit()
 
@@ -140,7 +140,7 @@ class PluginVersionTests(unittest.TestCase):
         self.check_release(error="without a version higher")
 
     def test_check_accepts_binary_only_change(self) -> None:
-        self.write("main.go", "package main\n\nfunc main() {}\n")
+        self.write("cmd/synod/main.go", "package main\n\nfunc main() {}\n")
         self.check_release()
 
     def test_check_accepts_base_without_a_minimum(self) -> None:

@@ -245,7 +245,7 @@ def main() -> None:
         release.mkdir()
         goos, arch = run(["go", "env", "GOOS", "GOARCH"], ROOT).split()
         asset = release / f"synod-{goos}-{arch}{binary.suffix}"
-        run(["go", "build", "-ldflags", f"-X main.version={version}", "-o", str(asset), "."], ROOT, timeout=300)
+        run(["go", "build", "-ldflags", f"-X main.version={version}", "-o", str(asset), "./cmd/synod"], ROOT, timeout=300)
         digest = hashlib.sha256(asset.read_bytes()).hexdigest()
         receipt = binary.parent / f".synod-installed-{digest}"
         (release / "checksums.txt").write_text(f"{digest}  {asset.name}\n", encoding="ascii", newline="\n")

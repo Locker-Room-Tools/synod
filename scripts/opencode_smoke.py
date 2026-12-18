@@ -67,7 +67,7 @@ def main() -> None:
         env.update(OPENCODE_DISABLE_AUTOUPDATE="1", OPENCODE_DISABLE_MODELS_FETCH="1",
                    XDG_STATE_HOME=str(root / "state"), NO_PROXY="127.0.0.1,localhost")
         binary = root / "synod"
-        run(["go", "build", "-o", str(binary), "."], ROOT, timeout=300)
+        run(["go", "build", "-o", str(binary), "./cmd/synod"], ROOT, timeout=300)
         catalog = Path(env["HOME"]) / ".config/synod/synod.toml"
         catalog.parent.mkdir(parents=True)
         example = (ROOT / "synod.example.toml").read_text(encoding="utf-8")

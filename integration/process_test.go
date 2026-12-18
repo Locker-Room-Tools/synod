@@ -31,7 +31,7 @@ func TestSynodProcess(t *testing.T) {
 	if runtime.GOOS == "windows" {
 		binary += ".exe"
 	}
-	build := exec.CommandContext(t.Context(), "go", "build", "-o", binary, ".")
+	build := exec.CommandContext(t.Context(), "go", "build", "-o", binary, "./cmd/synod")
 	if output, err := build.CombinedOutput(); err != nil {
 		t.Fatalf("build Synod: %v\n%s", err, output)
 	}

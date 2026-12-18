@@ -67,7 +67,7 @@ func TestManagedUpdateCycle(t *testing.T) {
 	overlay := releaseFixtureOverlay(t, buildDir, server.URL)
 	build := func(tag, path string) cycleRelease {
 		t.Helper()
-		cmd := exec.CommandContext(t.Context(), "go", "build", "-overlay", overlay, "-ldflags", "-X main.version="+tag, "-o", path, "../..")
+		cmd := exec.CommandContext(t.Context(), "go", "build", "-overlay", overlay, "-ldflags", "-X main.version="+tag, "-o", path, "../../cmd/synod")
 		if output, err := cmd.CombinedOutput(); err != nil {
 			t.Fatalf("build %s: %v\n%s", tag, err, output)
 		}
