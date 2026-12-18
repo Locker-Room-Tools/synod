@@ -1,4 +1,6 @@
 #!/bin/sh
+# Keep the closing brace last so a truncated curl stream cannot start installation.
+{
 set -eu
 
 fail() { printf '%s\n' "$*" >&2; exit 1; }
@@ -108,6 +110,9 @@ install() (
         fail "$target already exists. Use synod update for a managed installation."
     fi
 
+    if [ "${1:-}" != --launch ]; then
+        version=$("$stage/synod" version </dev/null)
+    fi
     receipt="$dir/.synod-installed-$actual"
     created_receipt=0
     if ! valid_receipt "$receipt"; then
@@ -119,8 +124,18 @@ install() (
         if [ "$created_receipt" = 1 ]; then rm -f "$receipt"; fi
         fail "Cannot install Synod at $target."
     fi
+    if [ "${1:-}" != --launch ]; then
+        printf 'Installed Synod %s at %s (SHA-256 verified)\n' "$version" "$target"
+    fi
 )
 
 install "$@"
 if [ "${1:-}" = --launch ]; then launch; fi
-printf 'Installed Synod at %s\n' "$target"
+if [ "$(command -v synod || true)" = "$target" ]; then
+    echo 'Synod is available on PATH.'
+else
+    echo 'To use this installation in your current shell, run:'
+    echo 'export PATH="$HOME/.local/bin:$PATH"'
+fi
+printf 'Configuration: %s/.config/synod/synod.toml\n' "$HOME"
+}

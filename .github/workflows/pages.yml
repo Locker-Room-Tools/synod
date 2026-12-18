@@ -4,12 +4,14 @@ on:
   pull_request:
     paths:
       - 'site/**'
+      - 'plugins/synod/install.*'
       - 'docs/installation.md'
       - '.github/workflows/pages.yml'
   push:
     branches: [main]
     paths:
       - 'site/**'
+      - 'plugins/synod/install.*'
       - '.github/workflows/pages.yml'
   workflow_dispatch:
 

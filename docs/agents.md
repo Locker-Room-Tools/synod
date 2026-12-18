@@ -8,17 +8,13 @@ Use the [plugin guide](plugins.md) to install the bundled skill and MCP server f
 
 ## Connect a client directly
 
-These commands use the default macOS or Linux installation. In PowerShell, set `$bin = Join-Path $HOME '.local\bin\synod.exe'` instead. Choose the commands for your client.
-
-```sh
-bin="$HOME/.local/bin/synod"
-```
+[Install Synod](installation.md) and follow any printed `PATH` instructions. If your client does not inherit your shell's `PATH`, replace the final `synod` with the quoted absolute executable path. For [Kimi Code](#kimi-code), use that path in JSON.
 
 | Client | Register | Inspect |
 | --- | --- | --- |
-| [Codex](https://developers.openai.com/codex/mcp/) | `codex mcp add synod -- "$bin"` | `codex mcp get synod` |
-| [Claude Code](https://code.claude.com/docs/en/mcp) | `claude mcp add --scope user --transport stdio synod -- "$bin"` | `claude mcp get synod` |
-| [OpenCode 2.3](#opencode) | `opencode mcp add synod --global -- "$bin"` | `opencode mcp list` |
+| [Codex](https://developers.openai.com/codex/mcp/) | `codex mcp add synod -- synod` | `codex mcp get synod` |
+| [Claude Code](https://code.claude.com/docs/en/mcp) | `claude mcp add --scope user --transport stdio synod -- synod` | `claude mcp get synod` |
+| [OpenCode 2.3](#opencode) | `opencode mcp add synod --global -- synod` | `opencode mcp list` |
 
 For a different catalog, append `--config /absolute/path/to/team.toml` after the executable. For a large catalog with repeated choices, try [`--compact`](../README.md#compact-responses). Start a new session after changing the command.
 
