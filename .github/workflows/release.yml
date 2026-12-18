@@ -34,6 +34,8 @@ jobs:
   test:
     needs: validate
     uses: ./.github/workflows/ci.yml
+    with:
+      binary_release: true
 
   package:
     needs: [validate, test]
