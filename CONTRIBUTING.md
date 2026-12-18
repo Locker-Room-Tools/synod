@@ -26,11 +26,11 @@ The path command prints the absolute sample path. To try the MCP server with a c
 
 ## Website and documentation
 
-The Astro landing page and Starlight guides live in [site/](site/). From that directory, use Node.js 24 and run `npm ci`, then `npm run dev`. Open the printed URL under `/synod/`. Run `npm run check` and `npm test` before submitting changes. Use `npm run preview` to try the built search index.
+The Astro landing page and Starlight guides live in [site/](site/). From that directory, use Node.js 24 and run `npm ci`, then `npm run dev`. Open the printed URL. Run `npm run check` and `npm test` before submitting changes. Use `npm run preview` to try the built search index.
 
 Edit the guides in [site/src/content/docs/](site/src/content/docs/) alongside the corresponding CLI, plugin or MCP changes. Keep command examples consistent with the README and the repository guides in `docs/`. See [site artwork](site/ASSETS.md) before reusing graphics.
 
-The [Pages workflow](.github/workflows/pages.yml) publishes the static build from `main`. The default origin and base match the Synod project on GitHub Pages. To test a different URL, set `SITE_ORIGIN` and `SITE_BASE` (for example `SITE_BASE=/ npm test`).
+The [Pages workflow](.github/workflows/pages.yml) publishes the static build from `main`. The production site is served at [synod.lockertools.org](https://synod.lockertools.org/). To test a different URL, set `SITE_ORIGIN` and `SITE_BASE` (for example `SITE_BASE=/synod npm test`).
 
 ## Check plugin delivery
 
