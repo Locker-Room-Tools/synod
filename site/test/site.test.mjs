@@ -34,7 +34,14 @@ test('local pages, fragments and assets resolve inside the deployment base', () 
 test('both installer snippets match the repository guide', () => {
   const guide = readFileSync('../docs/installation.md', 'utf8');
   const page = readFileSync('src/content/docs/docs/installation.mdx', 'utf8');
-  const installers = guide.split('\n').filter(line => line.includes('raw.githubusercontent.com'));
+  const installers = guide.split('\n').filter(line => line.includes('https://synod.lockertools.org/install.'));
   assert.equal(installers.length, 2);
-  for (const command of installers) assert.ok(page.split('\n').includes(command), command);
+  const readme = readFileSync('../README.md', 'utf8');
+  for (const command of installers) {
+    assert.ok(page.split('\n').includes(command), command);
+    assert.ok(readme.split('\n').includes(command), command);
+  }
+  for (const name of ['install.sh', 'install.ps1']) {
+    assert.equal(html(name), readFileSync('../plugins/synod/' + name, 'utf8'));
+  }
 });

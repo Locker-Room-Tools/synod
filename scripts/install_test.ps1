@@ -12,7 +12,7 @@ $config = Join-Path $root '.config/synod/synod.toml'
 [IO.File]::WriteAllText($config, 'preserve')
 $hash = 'ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad'
 function Invoke-RestMethod([switch]$UseBasicParsing, [string]$Uri) {
-    if ($Uri -cne 'https://raw.githubusercontent.com/Locker-Room-Tools/synod/main/plugins/synod/install.ps1') { throw "Unexpected URL $Uri" }
+    if ($Uri -cne 'https://synod.lockertools.org/install.ps1') { throw "Unexpected URL $Uri" }
     return [IO.File]::ReadAllText($package)
 }
 function Invoke-WebRequest($Uri, $TimeoutSec, [switch]$UseBasicParsing) {
@@ -36,7 +36,7 @@ function Invoke-WebRequest($Uri, $TimeoutSec, [switch]$UseBasicParsing) {
         }
         return @{ Content = [IO.File]::ReadAllBytes($binary) }
     }
-    return @{ Content = [Text.Encoding]::ASCII.GetBytes($sample) }
+    return @{ Content = $sample }
 }
 function Assert-Refusal([string]$Expected, [switch]$Launch) {
     $output = [Collections.Generic.List[object]]::new()
@@ -56,7 +56,7 @@ try {
     Assert-Refusal 'Transfer interrupted'
     if (Get-ChildItem -LiteralPath $bin -Force) { throw 'Interrupted transfer left files' }
     $transfer = 'collision'
-    $sample = 'abc'
+    $sample = [Text.Encoding]::ASCII.GetBytes('abc')
     $unrelated = Join-Path $root 'unrelated'
     [void][IO.Directory]::CreateDirectory($unrelated)
     Assert-Refusal 'already exists'
@@ -68,45 +68,13 @@ try {
     [IO.Directory]::Delete($target)
     if (Get-ChildItem -LiteralPath $bin -Force) { throw 'Unsafe install left files' }
     $transfer = $null
-    $sample = 'corrupt'
+    $sample = [Text.Encoding]::ASCII.GetBytes('corrupt')
     Assert-Refusal 'Invalid SHA-256'
     if (Test-Path -LiteralPath $target) { throw 'Corrupt install' }
-    $sample = 'abc'
     [IO.File]::WriteAllText($target, 'existing')
     Assert-Refusal 'already exists'
     if ([IO.File]::ReadAllText($target) -ne 'existing') { throw 'Overwrote unrelated file' }
     [IO.File]::Delete($target)
-
-    Push-Location $root
-    try {
-        & ([scriptblock]::Create((irm -UseBasicParsing 'https://raw.githubusercontent.com/Locker-Room-Tools/synod/main/plugins/synod/install.ps1')))
-    } finally {
-        Pop-Location
-    }
-    if ([IO.File]::ReadAllText($target) -ne 'abc') { throw 'Incorrect standalone installation' }
-    [IO.File]::Delete($target)
-    [IO.File]::Delete((Join-Path $bin ".synod-installed-$hash"))
-
-    & {
-        . $package
-        if ((Get-SynodAsset 'X64') -ne 'synod-windows-amd64.exe') { throw 'Incorrect x64 asset' }
-        if ((Get-SynodAsset 'Arm64') -ne 'synod-windows-arm64.exe') { throw 'Incorrect ARM64 asset' }
-        try {
-            Get-SynodAsset 'X86'
-            throw 'Accepted unsupported CPU'
-        } catch {
-            if (!$_.Exception.Message.Contains('Unsupported CPU')) { throw }
-        }
-    }
-    if ([IO.File]::ReadAllText($target) -ne 'abc') { throw 'Incorrect installation' }
-    $receipt = Join-Path (Split-Path $target) ".synod-installed-$hash"
-    if (!(Test-Path -LiteralPath $receipt -PathType Leaf) -or (Get-Item -LiteralPath $receipt).Length -ne 0) {
-        throw 'Missing or invalid installation receipt'
-    }
-    Assert-Refusal 'already exists'
-    [IO.File]::WriteAllText($target, 'modified')
-    Assert-Refusal 'Unverified Synod' -Launch
-    [IO.File]::Move($target, "$target.legacy")
 
     $fixtureSource = Join-Path $root 'fixture.go'
     $binary = Join-Path $root 'fixture.exe'
@@ -135,6 +103,43 @@ func main() {
 '@ | Set-Content -LiteralPath $fixtureSource
     go build -o $binary $fixtureSource
     if ($LASTEXITCODE -ne 0) { throw 'Failed to build the bootstrap fixture' }
+
+    $hash = (Get-FileHash -LiteralPath $binary -Algorithm SHA256).Hash.ToLowerInvariant()
+    $sample = [IO.File]::ReadAllBytes($binary)
+    Push-Location $root
+    try {
+        $summary = & {
+            & ([scriptblock]::Create((irm -UseBasicParsing 'https://synod.lockertools.org/install.ps1')))
+        }
+        if ($summary[0] -notlike 'Installed Synod v0.10.0*SHA-256 verified*' -or
+            $summary -notcontains "Configuration: $config") { throw "Unexpected output: $summary" }
+    } finally {
+        Pop-Location
+    }
+    if ((Get-FileHash -LiteralPath $target).Hash -ne $hash) { throw 'Incorrect standalone installation' }
+    [IO.File]::Delete($target)
+    [IO.File]::Delete((Join-Path $bin ".synod-installed-$hash"))
+
+    & {
+        . $package
+        if ((Get-SynodAsset 'X64') -ne 'synod-windows-amd64.exe') { throw 'Incorrect x64 asset' }
+        if ((Get-SynodAsset 'Arm64') -ne 'synod-windows-arm64.exe') { throw 'Incorrect ARM64 asset' }
+        try {
+            Get-SynodAsset 'X86'
+            throw 'Accepted unsupported CPU'
+        } catch {
+            if (!$_.Exception.Message.Contains('Unsupported CPU')) { throw }
+        }
+    }
+    if ((Get-FileHash -LiteralPath $target).Hash -ne $hash) { throw 'Incorrect installation' }
+    $receipt = Join-Path (Split-Path $target) ".synod-installed-$hash"
+    if (!(Test-Path -LiteralPath $receipt -PathType Leaf) -or (Get-Item -LiteralPath $receipt).Length -ne 0) {
+        throw 'Missing or invalid installation receipt'
+    }
+    Assert-Refusal 'already exists'
+    [IO.File]::WriteAllText($target, 'modified')
+    Assert-Refusal 'Unverified Synod' -Launch
+    [IO.File]::Move($target, "$target.legacy")
 
     $mock = ${function:Invoke-WebRequest}.ToString()
     foreach ($client in @('one', 'two')) {

@@ -1,6 +1,6 @@
 ---
 title: Quick start
-description: Set up a shared model catalog in Codex or Claude Code and check a review role.
+description: Set up a shared model catalog in Codex, Claude Code, OpenCode or Kimi Code and check a review role.
 ---
 import { Tabs, TabItem } from '@astrojs/starlight/components';
 
@@ -22,11 +22,11 @@ preferences = [
 Replace the sample IDs with models your client can use. Put your preferred model first. Leave out `effort` to use the client default.
 :::
 
-## 2. Install the plugin
+## 2. Connect your client
 
 Choose one connection per client. If you already registered Synod directly, [check the migration steps](https://github.com/Locker-Room-Tools/synod/blob/main/docs/plugins.md#switch-an-existing-client) first.
 
-<Tabs syncKey="plugin">
+<Tabs syncKey="client">
 <TabItem label="Codex">
 ```sh
 codex plugin marketplace add Locker-Room-Tools/synod --ref main
@@ -41,9 +41,26 @@ claude plugin install synod@synod-local
 ```
 Check the connection with `/mcp` inside Claude Code.
 </TabItem>
+<TabItem label="OpenCode">
+[Install the standalone binary](./installation/) and follow any printed `PATH` instructions. Register Synod and check the connection.
+
+```sh
+opencode mcp add synod --global -- synod
+opencode mcp list
+```
+</TabItem>
+<TabItem label="Kimi Code">
+[Install the standalone binary](./installation/). Merge this entry into `mcpServers` in `~/.kimi-code/mcp.json` using the printed executable path.
+
+```json
+{ "synod": { "command": "/absolute/path/to/synod", "args": [] } }
+```
+
+Open a new session and check `/mcp`.
+</TabItem>
 </Tabs>
 
-Plugin versions from 0.1.0 download and verify the binary on first use if it is missing. For older packages, OpenCode or Kimi Code, [install the binary](./installation/) and follow the [client instructions](./integrations/).
+The Codex and Claude Code plugins (0.1.0 and later) download and verify Synod on first use if needed. For direct MCP connections, see [Integrations](./integrations/).
 
 ## 3. Check the connection
 

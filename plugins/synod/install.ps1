@@ -103,6 +103,10 @@ try {
     if (Get-Item -LiteralPath $target -Force -ErrorAction SilentlyContinue) {
         if (!$Launch) { throw "$target already exists. Use synod update for a managed installation." }
     } else {
+        if (!$Launch) {
+            $version = & (Join-Path $stage 'synod.exe') version
+            if ($LASTEXITCODE -ne 0) { throw 'Cannot read the Synod version.' }
+        }
         $receipt = Join-Path $dir ".synod-installed-$digest"
         $createdReceipt = $false
         try {
@@ -123,4 +127,11 @@ try {
     [IO.Directory]::Delete($stage)
 }
 if ($Launch) { Start-Synod }
-Write-Output "Installed Synod at $target"
+Write-Output "Installed Synod $version at $target (SHA-256 verified)"
+if ((Get-Command synod -ErrorAction SilentlyContinue).Source -eq $target) {
+    Write-Output 'Synod is available on PATH.'
+} else {
+    Write-Output 'To use this installation in your current shell, run:'
+    Write-Output '$env:Path = "$HOME\.local\bin;$env:Path"'
+}
+Write-Output "Configuration: $env:USERPROFILE\.config\synod\synod.toml"
