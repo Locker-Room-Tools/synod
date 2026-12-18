@@ -53,6 +53,18 @@ func TestSynodProcess(t *testing.T) {
 		return cmd
 	}
 
+	t.Run("redirected help stays plain", func(t *testing.T) {
+		cmd := command(home, "--help")
+		cmd.Env = append(cmd.Env, "TERM=xterm-256color", "LANG=en_US.UTF-8")
+		var stderr bytes.Buffer
+		cmd.Stderr = &stderr
+		stdout, err := cmd.Output()
+		if err != nil || len(stdout) != 0 || !strings.HasPrefix(stderr.String(), "Usage: synod ") ||
+			strings.ContainsAny(stderr.String(), "\x1b█▀▄") {
+			t.Fatalf("unexpected help: stdout %q, stderr %q, error %v", stdout, stderr.String(), err)
+		}
+	})
+
 	assertStartupFailure := func(t *testing.T, cmd *exec.Cmd, path, detail string) {
 		t.Helper()
 		before := snapshotTree(t, root)
