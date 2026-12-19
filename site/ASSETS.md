@@ -5,6 +5,7 @@ Copyright © 2026 Locker Room Tools contributors. All rights reserved.
 The [MIT license](../LICENSE) covers the website code. It excludes the following LRT Pixel Edition artwork, including copies in the compiled site.
 
 - [Signal Hill by day](public/signal-hill-light.png) and [by night](public/signal-hill-dark.png), including the Conductor mascot
+- [Character link preview](../assets/brand/synod-social-dark.png)
 - [Synod symbol](public/synod.svg) and [pixel wordmark](src/wordmark.svg)
 - [Locker Room Tools wordmark](src/lrt.svg)
 
