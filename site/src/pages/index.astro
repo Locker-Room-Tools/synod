@@ -1,94 +1,46 @@
 ---
-import SocialImage from '../SocialImage.astro';
-import Brand from '../Brand.astro';
-import ThemeButton from '../ThemeButton.astro';
-import ThemeProvider from '../ThemeProvider.astro';
+import ProductLayout from '../ProductLayout.astro';
+import Journal from '../Journal.astro';
 import Wordmark from '../wordmark.svg';
 import Examples from '../Examples.astro';
-import '../theme.css';
 
 const base = import.meta.env.BASE_URL;
 const title = 'Synod · Model preferences for coding agents';
 const description = 'Share a local catalog of models, reasoning efforts and fallbacks across coding agents with Synod, a read-only MCP server.';
-const canonical = new URL(base, Astro.site);
 const docs = base + 'docs/';
-const repo = 'https://github.com/Locker-Room-Tools/synod';
 ---
-<!doctype html>
-<html lang="en" data-theme="dark">
-  <head>
-    <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>{title}</title>
-    <meta name="description" content={description} />
-    <link rel="canonical" href={canonical} />
-    <meta property="og:type" content="website" />
-    <meta property="og:site_name" content="Synod" />
-    <meta property="og:title" content={title} />
-    <meta property="og:description" content={description} />
-    <meta property="og:url" content={canonical.href} />
-    <SocialImage />
-    <meta name="twitter:card" content="summary_large_image" />
-    <link rel="icon" href={base + 'synod.svg'} />
-    <ThemeProvider />
-  </head>
-  <body>
-    <header>
-      <Brand />
-      <nav aria-label="Main">
-        <a href={base} aria-current="page">Overview</a>
-        <a href={docs}>Docs</a>
-        <a href={repo}>GitHub ↗</a>
-        <ThemeButton />
-      </nav>
-    </header>
-    <main>
-      <div class="world">
-        <div class="pitch">
-          <h1><Wordmark /></h1>
-          <p>One list of model preferences for your coding agents. Set the order once and share it across clients.</p>
-          <div class="actions">
-            <a class="primary" href={docs}>Get started <span>→</span></a>
-            <a href={docs + 'integrations/'}>Integrations <span>→</span></a>
-          </div>
-        </div>
-        <div class="land">
-          {['light', 'dark'].map(theme => (
-            <img class={theme} src={base + 'signal-hill-' + theme + '.png'} width="704" height="512"
-              alt="Conductor at Signal Hill" />
-          ))}
-        </div>
+<ProductLayout {title} {description} overview>
+  <div class="world">
+    <div class="pitch">
+      <h1><Wordmark /></h1>
+      <p>One list of model preferences for your coding agents. Set the order once and share it across clients.</p>
+      <div class="actions">
+        <a class="primary" href={docs}>Get started <span>→</span></a>
+        <a href={docs + 'integrations/'}>Integrations <span>→</span></a>
       </div>
-      <section>
-        <div>
-          <h2>Pick a model for each role.</h2>
-          <p>Rank models in a local TOML file. Synod gives your lead agent the same preferences in Codex, Claude Code, OpenCode and Kimi Code. The lead decides when to delegate.</p>
-          <a href={docs + 'roles/'}>Configure roles <span>→</span></a>
-        </div>
-        <Examples />
-      </section>
-    </main>
-    <footer>
-      <a href="https://lockertools.org/">© Locker Room Tools</a>
-      <a href={repo + '/releases'}>Releases ↗</a>
-    </footer>
-  </body>
-</html>
+    </div>
+    <div class="land">
+      {['light', 'dark'].map(theme => (
+        <img class={theme} src={base + 'signal-hill-' + theme + '.png'} width="704" height="512"
+          alt="Conductor at Signal Hill" />
+      ))}
+    </div>
+  </div>
+  <Journal />
+  <section>
+    <div>
+      <h2>Pick a model for each role.</h2>
+      <p>Rank models in a local TOML file. Synod gives your lead agent the same preferences in Codex, Claude Code, OpenCode and Kimi Code. The lead decides when to delegate.</p>
+      <a href={docs + 'roles/'}>Configure roles <span>→</span></a>
+    </div>
+    <Examples />
+  </section>
+</ProductLayout>
 
 <style>
   * { box-sizing: border-box; }
-  body {
-    --pad: max(5vw, (100vw - 1200px) / 2);
-    background: var(--base);
-    color: var(--ink);
-    font: 440 1rem/1.5 Inter, system-ui, sans-serif;
-    letter-spacing: -.018em;
-    margin: 0;
-  }
-  header, nav, .actions, footer, a { display: flex; align-items: center; }
-  header, footer { padding-inline: var(--pad); justify-content: space-between; }
-  header { min-height: 74px; border-bottom: 1px solid var(--rule); }
-  nav, .actions { gap: clamp(12px, 2vw, 28px); }
+  .actions, a { display: flex; align-items: center; }
+  .actions { gap: clamp(12px, 2vw, 28px); }
   a {
     width: fit-content;
     min-height: 44px;
@@ -98,8 +50,8 @@ const repo = 'https://github.com/Locker-Room-Tools/synod';
     font-weight: 600;
     font-size: .94rem;
   }
-  a:hover, a[aria-current], section a { color: var(--accent); }
-  section a:hover, footer a:hover { text-decoration: underline; }
+  a:hover, section a { color: var(--accent); }
+  section a:hover { text-decoration: underline; }
   a span { font-size: 1.25rem; }
   .world {
     display: grid;
@@ -140,8 +92,6 @@ const repo = 'https://github.com/Locker-Room-Tools/synod';
   }
   h2 { font-size: clamp(1.9rem, 3.8vw, 2.75rem); line-height: 1.06; letter-spacing: -.055em; text-wrap: balance; }
   section p { font-size: clamp(1rem, 1.7vw, 1.125rem); color: var(--sub); margin: 16px 0 7px; }
-  footer { padding-block: 12px; border-top: 1px solid var(--rule); color: var(--sub); }
-  footer a { font-size: .84rem; font-weight: 500; }
   @media (min-width: 1412px) {
     .land {
       clip-path: polygon(10% 0,95% 0,95% 13%,99% 13%,99% 32%,94% 32%,94% 60%,100% 60%,100% 90%,97% 90%,97% 100%,0 100%,0 80%,5% 80%,5% 62%,2% 62%,2% 44%,7% 44%,7% 30%,4% 30%,4% 16%,10% 16%);
@@ -154,11 +104,8 @@ const repo = 'https://github.com/Locker-Room-Tools/synod';
     .pitch p { max-width: 42ch; font-size: 1.2rem; }
     h1 svg { width: min(72%, 250px); }
     section { gap: 22px; }
-    nav a:first-child { display: none; }
-    header { min-height: 62px; }
   }
   @media (max-width: 27rem) {
-    nav a:last-of-type { display: none; }
     .actions a { font-size: .875rem; gap: 5px; }
     .primary { padding-inline: 14px; }
   }
