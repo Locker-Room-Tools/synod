@@ -13,6 +13,7 @@ export default defineConfig({
       social: [{ icon: 'github', label: 'GitHub', href: 'https://github.com/Locker-Room-Tools/synod' }],
       customCss: ['./src/theme.css'],
       components: {
+        Head: './src/Head.astro',
         SiteTitle: './src/Brand.astro',
         ThemeProvider: './src/ThemeProvider.astro',
         ThemeSelect: './src/ThemeButton.astro',
