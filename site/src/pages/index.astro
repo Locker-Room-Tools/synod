@@ -1,5 +1,6 @@
 ---
 import ProductLayout from '../ProductLayout.astro';
+import QuickInstall from '../QuickInstall.astro';
 import Journal from '../Journal.astro';
 import Wordmark from '../wordmark.svg';
 import Examples from '../Examples.astro';
@@ -15,8 +16,8 @@ const docs = base + 'docs/';
       <h1><Wordmark /></h1>
       <p>One list of model preferences for your coding agents. Set the order once and share it across clients.</p>
       <div class="actions">
-        <a class="primary" href={docs}>Get started <span>→</span></a>
-        <a href={docs + 'integrations/'}>Integrations <span>→</span></a>
+        <a class="primary" href={docs}>Quick start <span>→</span></a>
+        <QuickInstall />
       </div>
     </div>
     <div class="land">
@@ -32,6 +33,7 @@ const docs = base + 'docs/';
       <h2>Pick a model for each role.</h2>
       <p>Rank models in a local TOML file. Synod gives your lead agent the same preferences in Codex, Claude Code, OpenCode and Kimi Code. The lead decides when to delegate.</p>
       <a href={docs + 'roles/'}>Configure roles <span>→</span></a>
+      <a href={docs + 'integrations/'}>Integrations <span>→</span></a>
     </div>
     <Examples />
   </section>
