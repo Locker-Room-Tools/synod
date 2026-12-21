@@ -2,7 +2,7 @@
 title: Quick start
 description: Set up a shared model catalog in Codex, Claude Code, OpenCode or Kimi Code and check a review role.
 ---
-import { Tabs, TabItem } from '@astrojs/starlight/components';
+import Setup from '../../Setup.astro';
 
 Connect your first coding assistant and check which model it would use for a review. The Synod plugin includes a local MCP server and a delegation skill.
 
@@ -10,13 +10,7 @@ Connect your first coding assistant and check which model it would use for a rev
 
 Create `~/.config/synod/synod.toml` in your home directory, including on Windows. If you already have a catalog, keep your settings and add only missing roles.
 
-```toml title="synod.toml"
-[roles.review]
-preferences = [
-  { model = "primary/reasoner", effort = "xhigh" },
-  { model = "local/reviewer" },
-]
-```
+<Setup group="role" />
 
 :::tip[First run]
 Replace the sample IDs with models your client can use. Put your preferred model first. Leave out `effort` to use the client default.
@@ -26,39 +20,19 @@ Replace the sample IDs with models your client can use. Put your preferred model
 
 Choose one connection per client. If you already registered Synod directly, [check the migration steps](https://github.com/Locker-Room-Tools/synod/blob/main/docs/plugins.md#switch-an-existing-client) first.
 
-<Tabs syncKey="client">
-<TabItem label="Codex">
-```sh
-codex plugin marketplace add Locker-Room-Tools/synod --ref main
-codex plugin add synod@synod-local
-```
-Check the connection with `codex mcp list`.
-</TabItem>
-<TabItem label="Claude Code">
-```sh
-claude plugin marketplace add 'Locker-Room-Tools/synod#main'
-claude plugin install synod@synod-local
-```
-Check the connection with `/mcp` inside Claude Code.
-</TabItem>
-<TabItem label="OpenCode">
-[Install the standalone binary](./installation/) and follow any printed `PATH` instructions. Register Synod and check the connection.
+For the plugin, select Codex or Claude Code. For a direct MCP connection, select your operating system and [review the installer](./installation/) before running it.
 
-```sh
-opencode mcp add synod --global -- synod
-opencode mcp list
-```
-</TabItem>
-<TabItem label="Kimi Code">
-[Install the standalone binary](./installation/). Merge this entry into `mcpServers` in `~/.kimi-code/mcp.json` using the printed executable path.
+<Setup />
 
-```json
-{ "synod": { "command": "/absolute/path/to/synod", "args": [] } }
-```
+<div id="direct">
 
-Open a new session and check `/mcp`.
-</TabItem>
-</Tabs>
+**Register the standalone binary**
+
+Choose the client that will start Synod after installation.
+
+<Setup group="client" />
+
+</div>
 
 The Codex and Claude Code plugins (0.1.0 and later) download and verify Synod on first use if needed. For direct MCP connections, see [Integrations](./integrations/).
 
@@ -67,10 +41,17 @@ The Codex and Claude Code plugins (0.1.0 and later) download and verify Synod on
 Start a fresh session in a trusted workspace. Ask your lead agent to read the catalog.
 
 ```text title="Prompt"
-Call synod_roles with {}. Show the review choices in order
+Call synod_roles with {}. Show the configured roles and choices in order
 without starting any agents.
 ```
 
 Check the first model, its effort and the fallback against your file. A successful lookup confirms that the client can read the catalog. Model access and permission to delegate still depend on the client.
+
+<details>
+<summary>Troubleshooting</summary>
+
+If no roles appear, check the catalog path and TOML syntax. If Synod appears twice, keep just one registration per client. Restart the client after editing its settings.
+
+</details>
 
 Next, [add another role](./roles/) or [connect another client](./integrations/).
