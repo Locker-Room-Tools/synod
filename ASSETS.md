@@ -6,6 +6,7 @@ The [MIT license](LICENSE) covers Synod code. The following LRT Pixel Edition ar
 
 | Artwork | Files |
 | --- | --- |
+| Product switcher | [Full-color symbols](site/public/products/) |
 | Synod symbol | [SVG](assets/brand/synod-app.svg) · [Codex and Claude Code icon](plugins/synod/assets/icon.png) |
 | README header | [Light](assets/brand/synod-lockup.svg) · [Dark](assets/brand/synod-lockup-dark.svg) |
 | Conductor mascot | [SVG](assets/brand/synod-mascot.svg) |
