@@ -17,7 +17,7 @@
 
 Synod is a local MCP server. Define roles such as implementation and review in TOML, then rank the models and reasoning efforts you prefer for each. Codex and Claude Code can read the same catalog in one call. Your lead agent decides when to delegate and which available model to launch.
 
-[Website](https://synod.lockertools.org/) · [Documentation](https://synod.lockertools.org/docs/) · [Quick start](#quick-start) · [Example](#example) · [Agent instructions](docs/agents.md) · [Commands](#commands) · [Contributing](CONTRIBUTING.md) · [Security](SECURITY.md)
+[Website](https://synod.lockertools.org/) · [Documentation](https://synod.lockertools.org/docs/) · [Quick start](#quick-start)
 
 ## Quick start
 
@@ -182,6 +182,8 @@ In the inline format the `review` row would be `["review", [["local/b"], ["team/
 To restore the default format, remove `--compact` and restart the server. No TOML changes are needed.
 
 ## Project
+
+[Example](#example) · [Agent instructions](docs/agents.md) · [Commands](#commands) · [Contributing](CONTRIBUTING.md) · [Security](SECURITY.md)
 
 [Roadmap](ROADMAP.md) · [Release guide](docs/releasing.md)
 
