@@ -13,11 +13,11 @@ export const groups = {
   install: {
     label: 'Installation method',
     options: [
-      { id: 'codex', name: 'Codex', file: 'Terminal',
+      { id: 'codex', name: 'Codex', file: 'Plugin · Terminal',
         code: 'codex plugin marketplace add Locker-Room-Tools/synod --ref main\ncodex plugin add synod@synod-local',
         hint: 'Create a role catalog before starting Codex. The plugin registers the server.',
         check: 'Run codex mcp list and look for Synod.' },
-      { id: 'claude-code', name: 'Claude Code', file: 'Terminal',
+      { id: 'claude-code', name: 'Claude Code', file: 'Plugin · Terminal',
         code: "claude plugin marketplace add 'Locker-Room-Tools/synod#main'\nclaude plugin install synod@synod-local",
         hint: 'Create a role catalog before starting Claude Code. The plugin registers the server.',
         check: 'Open /mcp in a fresh Claude Code session and look for Synod.' },
