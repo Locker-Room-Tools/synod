@@ -17,6 +17,7 @@
   },
   "dependencies": {
     "@astrojs/starlight": "0.43.3",
+    "@locker-room-tools/web-kit": "0.1.0",
     "astro": "7.5.2",
     "micromark": "4.0.3"
   },
