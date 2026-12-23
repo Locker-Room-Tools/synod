@@ -30,6 +30,8 @@ The path command prints the absolute sample path. To try the MCP server with a c
 
 The Astro landing page and Starlight guides live in [site/](site/). From that directory, use Node.js 24 and run `npm ci`, then `npm run dev`. Open the printed URL. Run `npm run check` and `npm test` before submitting changes. Use `npm run preview` to try the built search index.
 
+Shared layouts, navigation, setup controls and release views come from [LRT Web Kit](https://github.com/Locker-Room-Tools/web-kit). Keep product artwork, copy and installation commands here. To upgrade, run `npm install --save-exact @locker-room-tools/web-kit@<version>` in `site/` with the published version and commit both package files.
+
 Edit the guides in [site/src/content/docs/](site/src/content/docs/) alongside the corresponding CLI, plugin or MCP changes. Keep command examples consistent with the README and the repository guides in `docs/`. See [site artwork](site/ASSETS.md) before reusing graphics.
 
 The [Pages workflow](.github/workflows/pages.yml) publishes the static build from `main`. The production site is served at [synod.lockertools.org](https://synod.lockertools.org/). To test a different URL, set `SITE_ORIGIN` and `SITE_BASE` (for example `SITE_BASE=/synod npm test`).
